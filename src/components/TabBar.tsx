@@ -38,13 +38,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
     timers: timersStore.use().length,
   };
   const ios = t.look === 'ios';
+  const android = t.look === 'android';
   if (ios && keyboard) return null;
 
   const items = state.routes.map((route, index) => {
     const focused = state.index === index;
     const badge = badges[route.name];
     const title = descriptors[route.key].options.title ?? route.name;
-    const color = ios && focused ? t.primary : focused ? t.text : t.muted;
+    const color = ios && focused ? t.ink : focused ? t.text : t.muted;
     const [active, idle] = ICONS[route.name];
     return (
       <Pressable
@@ -56,18 +57,25 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         }}
-        style={[styles.item, ios && focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)' }]}
+        style={[
+          styles.item,
+          ios && focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)' },
+        ]}
       >
-        <View>
+        <View style={android && [styles.pill, focused && { backgroundColor: t.sunken }]}>
           <Ionicons name={focused ? active : idle} size={23} color={color} />
           {!!badge && (
-            <View style={[styles.badge, { backgroundColor: t.accent }]}>
+            <View style={[styles.badge, android && { left: 34, top: -2 }, { backgroundColor: t.accent }]}>
               <Text style={[styles.badgeText, { color: t.onAccent }]}>{badge}</Text>
             </View>
           )}
         </View>
-        {ios ? (
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.label, { color }]}>
+        {ios || android ? (
+          <Text
+            maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            style={[styles.label, android && { fontSize: 12, lineHeight: 16 }, { color }]}
+          >
             {title}
           </Text>
         ) : (
@@ -85,7 +93,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
     );
   }
   return (
-    <View style={[styles.docked, { backgroundColor: t.bar, borderColor: t.border, paddingBottom: Math.max(insets.bottom, 6) }]}>
+    <View
+      style={[
+        styles.docked,
+        android && { borderTopWidth: 0 },
+        { backgroundColor: t.bar, borderColor: t.border, paddingBottom: Math.max(insets.bottom, 6) },
+      ]}
+    >
       {items}
     </View>
   );
@@ -96,8 +110,19 @@ const styles = StyleSheet.create({
   capsule: { height: HEIGHT, borderRadius: HEIGHT / 2, flexDirection: 'row', padding: 4 },
   docked: { flexDirection: 'row', paddingTop: 6, paddingHorizontal: 8, borderTopWidth: StyleSheet.hairlineWidth },
   item: { flex: 1, minHeight: 50, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 10.5, lineHeight: 13, fontWeight: '600' },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  badge: { position: 'absolute', top: -5, left: 15, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    left: 15,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
 });

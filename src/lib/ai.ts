@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 
 import { anthropicProvider } from './providers/anthropic';
-import type { ProviderId } from './providers/catalog';
+import { type ProviderId, PROVIDERS } from './providers/catalog';
 import { compatibleProvider } from './providers/compatible';
 import { openaiProvider } from './providers/openai';
 import { ChatError, type ChatMessage, type Provider, type Reply, type StepOptions } from './providers/types';
@@ -20,7 +20,11 @@ export function createProvider(id: ProviderId, apiKey: string, fetchImpl?: typeo
     case 'openai':
       return openaiProvider(apiKey, fetchImpl);
     case 'gemini':
-      return compatibleProvider('https://generativelanguage.googleapis.com/v1beta/openai/', apiKey, fetchImpl);
+      return compatibleProvider('https://generativelanguage.googleapis.com/v1beta/openai/', apiKey, fetchImpl, {
+        effort: 'low',
+        fallbacks: PROVIDERS.gemini.models.map((m) => m.id),
+        silenceMs: 20_000,
+      });
     case 'deepseek':
       return compatibleProvider('https://api.deepseek.com', apiKey, fetchImpl);
   }
@@ -33,6 +37,8 @@ type TurnOptions = Omit<StepOptions, 'messages'> & {
   onAppend: (messages: ChatMessage[]) => void;
 };
 
+const isConnectionError = (error: unknown) =>
+  error instanceof Anthropic.APIConnectionError || error instanceof OpenAI.APIConnectionError;
 const isApiError = (error: unknown) =>
   error instanceof Anthropic.APIError || error instanceof OpenAI.APIError;
 
@@ -81,6 +87,8 @@ export async function runTurn({ provider, history, onAppend, ...options }: TurnO
     const pair: ChatMessage[] = [message, { role: 'user', content: results }];
     messages.push(...pair);
     onAppend(pair);
+    // Карточка рецепта сама и есть ответ: второй запрос ради прощальной фразы только тянет время.
+    if (calls.every((c) => c.name === 'show_recipe') && results.every((r) => !r.is_error)) return;
   }
   throw new ChatError('Помощник сделал слишком много шагов подряд. Попробуйте уточнить запрос.');
 }
@@ -89,11 +97,10 @@ export function describeError(error: unknown): string {
   if (error instanceof ChatError) return error.message;
   if (!(error instanceof Anthropic.APIError || error instanceof OpenAI.APIError))
     return 'Что-то пошло не так. Попробуйте ещё раз.';
+  if (isConnectionError(error)) return 'Нет связи с нейросетью. Проверьте интернет.';
   const quota = error instanceof OpenAI.APIError && error.code === 'insufficient_quota';
   if (error.status === 402 || quota) return 'На балансе ключа закончились деньги. Пополните его на сайте нейросети.';
   switch (error.status) {
-    case undefined:
-      return 'Нет связи с нейросетью. Проверьте интернет.';
     case 401:
       return 'Ключ не принят. Проверьте его в разделе «Профиль».';
     case 403:
@@ -103,7 +110,8 @@ export function describeError(error: unknown): string {
     case 429:
       return 'Слишком много запросов или исчерпан лимит. Подождите минуту и повторите.';
   }
-  if (error.status < 500)
+  // Без кода приходят ошибки посреди ответа: связь есть, отказала сама нейросеть.
+  if (error.status !== undefined && error.status < 500)
     return `Запрос отклонён. Проверьте ключ и баланс или начните новый чат.\n${error.message}`;
   return 'Нейросеть сейчас перегружена. Попробуйте чуть позже.';
 }

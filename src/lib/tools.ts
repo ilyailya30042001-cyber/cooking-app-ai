@@ -120,10 +120,16 @@ export type JsonSchema = {
   [key: string]: unknown;
 };
 
-export const toolDefinitions = Object.entries(TOOLS).map(([name, { description, schema }]) => {
+export type ToolDefinition = { name: string; description: string; schema: JsonSchema };
+
+export function defineTool(name: string, description: string, schema: z.ZodType): ToolDefinition {
   const { $schema: _, ...rest } = z.toJSONSchema(schema);
   return { name, description, schema: rest as JsonSchema };
-});
+}
+
+export const toolDefinitions = Object.entries(TOOLS).map(([name, { description, schema }]) =>
+  defineTool(name, description, schema),
+);
 
 export async function runTool(name: string, input: unknown): Promise<ToolResult> {
   if (!Object.hasOwn(TOOLS, name)) return { text: `Неизвестный инструмент ${name}`, isError: true };

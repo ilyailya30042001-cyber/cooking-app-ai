@@ -15,7 +15,7 @@ export function RichText({ text }: { text: string }) {
         const content = line.replace(/^\s*[-•*]\s+/, '').replace(/^#+\s*/, '');
         return (
           <View key={index} style={{ flexDirection: 'row', gap: 8 }}>
-            {bullet && <Txt color={t.look === 'ios' ? t.primary : t.accent}>•</Txt>}
+            {bullet && <Txt color={t.look === 'nothing' ? t.accent : t.ink}>•</Txt>}
             <Txt selectable style={{ flex: 1 }}>
               {content.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
                 part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (

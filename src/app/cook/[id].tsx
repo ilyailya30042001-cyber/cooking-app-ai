@@ -5,9 +5,10 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TimerRow, useTick } from '@/components/TimerRow';
+import { CatChef } from '@/components/CatChef';
 import { Progress } from '@/components/dots';
 import { Button, Empty, Group, Txt } from '@/components/ui';
-import { recipesStore, startTimer, timersStore } from '@/lib/kitchen';
+import { progressStore, recipesStore, startTimer, timersStore, toggleStep } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 import { formatAmount, scaleIngredients } from '@/lib/units';
 
@@ -16,14 +17,19 @@ export default function CookScreen() {
   useKeepAwake();
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ id: string; servings?: string }>();
+  const params = useLocalSearchParams<{ id: string }>();
   const recipe = recipesStore.use().find((r) => r.id === params.id);
   const timers = timersStore.use();
-  const [page, setPage] = useState(0);
+  // Продолжаем с первого невыполненного шага.
+  const [page, setPage] = useState(() => {
+    const done = (recipe && progressStore.get()[recipe.title]?.done) || [];
+    const next = recipe?.steps.findIndex((_, index) => !done.includes(index)) ?? 0;
+    return done.length && next >= 0 ? next + 1 : 0;
+  });
   useTick(timers.length > 0);
 
   if (!recipe) return <Empty icon="book-outline" title="Рецепт не найден" text="Возможно, он удалён." />;
-  const servings = Number(params.servings) || recipe.servings;
+  const servings = progressStore.get()[recipe.title]?.servings ?? recipe.servings;
   // Нулевая страница — подготовка продуктов, дальше шаги рецепта.
   const step = page > 0 ? recipe.steps[page - 1] : null;
   const last = page === recipe.steps.length;
@@ -31,7 +37,7 @@ export default function CookScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
-        <Progress value={(page + 1) / (recipe.steps.length + 1)} color={t.look === 'ios' ? t.primary : t.text} />
+        <Progress value={(page + 1) / (recipe.steps.length + 1)} color={t.look === 'nothing' ? t.text : t.primary} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Txt kind="label" color={t.muted}>
@@ -41,6 +47,7 @@ export default function CookScreen() {
           <Txt kind="step">{step.text}</Txt>
         ) : (
           <>
+            <CatChef title={recipe.title} />
             <Txt kind="title">Подготовьте продукты</Txt>
             <Group>
               {scaleIngredients(recipe.ingredients, recipe.servings, servings).map((i, index) => (
@@ -68,8 +75,12 @@ export default function CookScreen() {
         <Button grow kind="soft" title="Назад" disabled={page === 0} onPress={() => setPage(page - 1)} />
         <Button
           grow
-          title={last ? 'Готово' : page === 0 ? 'Начать' : 'Дальше'}
-          onPress={() => (last ? router.back() : setPage(page + 1))}
+          title={last ? 'Блюдо готово' : page === 0 ? 'Начать' : 'Дальше'}
+          onPress={() => {
+            if (step) toggleStep(recipe, page - 1, true);
+            if (last) router.replace({ pathname: '/rate/[id]', params: { id: recipe.id } });
+            else setPage(page + 1);
+          }}
         />
       </View>
     </View>

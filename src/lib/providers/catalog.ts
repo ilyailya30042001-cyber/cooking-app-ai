@@ -39,8 +39,9 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     keyUrl: 'https://aistudio.google.com/apikey',
     keyPlaceholder: 'Ключ из Google AI Studio',
     models: [
-      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'новая' },
-      { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', note: 'предыдущая' },
+      { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', note: 'быстрая' },
+      { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', note: 'самая быстрая, ответы проще' },
+      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', note: 'умнее, но часто перегружена' },
     ],
   },
   deepseek: {
@@ -57,9 +58,10 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
 
 export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[];
 
-export const DEFAULT_MODELS = Object.fromEntries(
-  PROVIDER_IDS.map((id) => [id, PROVIDERS[id].models[0].id]),
-) as Record<ProviderId, string>;
+export const DEFAULT_MODELS = Object.fromEntries(PROVIDER_IDS.map((id) => [id, PROVIDERS[id].models[0].id])) as Record<
+  ProviderId,
+  string
+>;
 
 export const seesPhotos = (provider: ProviderId, model: string) =>
   PROVIDERS[provider].models.find((m) => m.id === model)?.vision !== false;

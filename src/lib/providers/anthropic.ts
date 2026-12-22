@@ -1,18 +1,16 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import { SYSTEM } from '../prompt';
-import { toolDefinitions } from '../tools';
+import { type ToolDefinition, toolDefinitions } from '../tools';
 import type { Provider } from './types';
 
-const tools = toolDefinitions.map(
-  ({ name, description, schema }): Anthropic.Beta.BetaTool => ({
-    name,
-    description,
-    input_schema: schema as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-    eager_input_streaming: true,
-  }),
-);
+const toTool = ({ name, description, schema }: ToolDefinition): Anthropic.Beta.BetaTool => ({
+  name,
+  description,
+  input_schema: schema as Anthropic.Beta.BetaTool.InputSchema,
+  strict: true,
+  eager_input_streaming: true,
+});
 
 export function anthropicProvider(apiKey: string, fetchImpl?: typeof fetch): Provider {
   // Ключ принадлежит владельцу телефона и введён им самим, поэтому прямой вызов допустим.
@@ -21,14 +19,14 @@ export function anthropicProvider(apiKey: string, fetchImpl?: typeof fetch): Pro
     async check() {
       await client.models.list({ limit: 1 });
     },
-    async step({ model, messages, signal, onText, onActivity }) {
+    async step({ model, messages, signal, system = SYSTEM, tools = toolDefinitions, onText, onActivity }) {
       let text = '';
       const stream = client.beta.messages.stream(
         {
           model,
           max_tokens: 32_000,
-          system: SYSTEM,
-          tools,
+          system,
+          tools: tools.map(toTool),
           messages,
           cache_control: { type: 'ephemeral' },
           output_config: { effort: 'medium' },

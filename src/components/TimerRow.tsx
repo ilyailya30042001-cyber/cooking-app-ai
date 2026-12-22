@@ -44,7 +44,7 @@ export function TimerRow({ timer }: { timer: Timer }) {
         <IconButton
           icon={done ? 'checkmark' : 'close'}
           label={done ? 'Убрать' : 'Отменить таймер'}
-          color={done ? t.primary : t.muted}
+          color={done ? t.ink : t.muted}
           onPress={() => void cancelTimer(timer.id)}
         />
       </View>

@@ -47,7 +47,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: t.background },
-          headerTintColor: t.look === 'ios' ? t.primary : t.text,
+          headerTintColor: t.look === 'nothing' ? t.text : t.ink,
           headerTitleStyle: { color: t.text, ...(t.look === 'nothing' && { fontFamily: 'CookingDots', fontSize: 26 }) },
           headerShadowVisible: false,
           headerBackTitle: 'Назад',
@@ -57,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Cooking' }} />
         <Stack.Screen name="recipe/[id]" options={{ title: 'Рецепт' }} />
         <Stack.Screen name="cook/[id]" options={{ title: 'Готовим' }} />
+        <Stack.Screen name="rate/[id]" options={{ title: 'Оценка' }} />
       </Stack>
     </>
   );

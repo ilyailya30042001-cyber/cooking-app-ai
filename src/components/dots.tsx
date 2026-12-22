@@ -44,10 +44,30 @@ export function DotPot() {
   );
 }
 
-/** Прогресс от 0 до 1: сплошная полоса в iOS, ряд точек в Nothing. */
+/** Прогресс от 0 до 1: сплошная полоса, а в Nothing — ряд точек. */
 export function Progress({ value, color }: { value: number; color: string }) {
   const t = useTheme();
   const part = Math.min(1, Math.max(0, value));
+  if (t.look === 'android') {
+    return (
+      <View style={{ height: 8, flexDirection: 'row', gap: 4 }}>
+        {part > 0 && <View style={{ flex: part, borderRadius: 4, backgroundColor: color }} />}
+        {part < 1 && (
+          <View
+            style={{
+              flex: 1 - part,
+              borderRadius: 4,
+              backgroundColor: t.sunken,
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+            }}
+          >
+            <View style={{ width: 4, height: 4, borderRadius: 2, marginRight: 2, backgroundColor: color }} />
+          </View>
+        )}
+      </View>
+    );
+  }
   if (t.look === 'ios') {
     return (
       <View style={{ height: 5, borderRadius: 3, backgroundColor: t.sunken, overflow: 'hidden' }}>
@@ -61,7 +81,12 @@ export function Progress({ value, color }: { value: number; color: string }) {
       {Array.from({ length: count }, (_, i) => (
         <View
           key={i}
-          style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i < Math.ceil(part * count) ? color : t.sunken }}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: i < Math.ceil(part * count) ? color : t.sunken,
+          }}
         />
       ))}
     </View>

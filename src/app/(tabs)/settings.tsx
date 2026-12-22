@@ -8,6 +8,7 @@ import { createProvider, describeError } from '@/lib/ai';
 import { hasReplies, newChat, streamingFetch } from '@/lib/chat';
 import { type Settings, settingsStore } from '@/lib/kitchen';
 import { PROVIDER_IDS, type ProviderId, PROVIDERS } from '@/lib/providers/catalog';
+import { makeColors, type PaletteId, PALETTES } from '@/lib/palette';
 import { deleteApiKey, loadApiKey, saveApiKey } from '@/lib/secret';
 import { useTheme } from '@/lib/theme';
 import { plural } from '@/lib/units';
@@ -25,6 +26,45 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
           {hint}
         </Txt>
       )}
+    </View>
+  );
+}
+
+/** Кружки с цветами палитры; название выбранной написано над ними. */
+function PalettePicker({ value, onChange }: { value: PaletteId; onChange: (id: PaletteId) => void }) {
+  const t = useTheme();
+  const look = t.look === 'android' ? 'android' : 'ios';
+  return (
+    <View style={{ backgroundColor: t.surface, borderRadius: t.radius, padding: 14, gap: 10 }}>
+      <Txt>{PALETTES.find((p) => p.id === value)?.title}</Txt>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Палитра"
+        style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+      >
+        {PALETTES.map(({ id, title }) => {
+          const c = makeColors(look, id, t.dark);
+          const selected = id === value;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              accessibilityLabel={title}
+              onPress={() => onChange(id)}
+              style={[styles.swatch, { borderColor: selected ? t.text : 'transparent' }]}
+            >
+              <View style={[styles.swatchFill, { borderColor: t.border }]}>
+                <View style={{ flex: 1, backgroundColor: id === 'mono' ? '#111111' : c.primary }} />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, backgroundColor: id === 'mono' ? '#FFFFFF' : c.tint }} />
+                  <View style={{ flex: 1, backgroundColor: id === 'mono' ? c.accent : c.ink }} />
+                </View>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -64,7 +104,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
         hint={`Хранится в защищённом хранилище телефона и отправляется только в ${info.company}.`}
       >
         <View style={[styles.box, styles.row, { backgroundColor: t.surface }]}>
-          <Ionicons name="checkmark-circle" size={22} color={t.primary} />
+          <Ionicons name="checkmark-circle" size={22} color={t.ink} />
           <Txt style={{ flex: 1 }}>Подключён, …{stored.slice(-4)}</Txt>
           <Button
             kind="soft"
@@ -141,6 +181,7 @@ export default function SettingsScreen() {
               value={settings.look}
               options={[
                 { value: 'ios', title: 'iOS' },
+                { value: 'android', title: 'Android' },
                 { value: 'nothing', title: 'Nothing' },
               ]}
               onChange={(look) => update({ look })}
@@ -155,6 +196,9 @@ export default function SettingsScreen() {
               ]}
               onChange={(scheme) => update({ scheme })}
             />
+            {settings.look !== 'nothing' && (
+              <PalettePicker value={settings.palette} onChange={(palette) => update({ palette })} />
+            )}
           </Section>
           <Section title="Нейросеть">
             <Segments
@@ -184,7 +228,7 @@ export default function SettingsScreen() {
                       </Txt>
                     </View>
                     {selected && (
-                      <Ionicons name="checkmark" size={22} color={t.look === 'ios' ? t.primary : t.accent} />
+                      <Ionicons name="checkmark" size={22} color={t.look === 'nothing' ? t.accent : t.ink} />
                     )}
                   </Pressable>
                 );
@@ -230,6 +274,14 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  swatch: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, padding: 3 },
+  swatchFill: {
+    flex: 1,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
   box: { borderRadius: 22, padding: 16, lineHeight: undefined },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   area: { minHeight: 76, textAlignVertical: 'top' },

@@ -227,3 +227,32 @@ test('закончившиеся деньги отличаются от лими
   expect(await fail(reply(402, ''), 'deepseek')).toContain('закончились деньги');
   expect(await fail(reply(429, 'rate_limit'), 'openai')).toContain('Слишком много');
 });
+
+test('перегруженный Gemini заменяется другой моделью', async () => {
+  const busy = () => Response.json([{ error: { message: 'high demand' } }], { status: 503 });
+  const ok = () => events([chunk({ content: 'Привет' }, 'stop')]);
+  const s = setup([busy(), ok(), ok()], 'gemini');
+  await s.run();
+  expect(s.requests.map((r) => r.model)).toEqual(['test-model', 'gemini-3.5-flash-lite']);
+  expect(s.requests[0].reasoning_effort).toBe('low');
+  // Перегруженную модель некоторое время не трогаем.
+  await s.run();
+  expect(s.requests[2].model).toBe('gemini-3.5-flash-lite');
+});
+
+test('ошибка внутри потока не выдаётся за отсутствие интернета', async () => {
+  const s = setup([events([{ error: { message: 'overloaded', code: 503 } }])], 'deepseek');
+  const text = await s.run().catch(describeError);
+  expect(text).toContain('перегружена');
+});
+
+test('карточка рецепта завершает ответ без второго запроса', async () => {
+  const recipe = {
+    title: 'Омлет', description: '', servings: 1, time_minutes: 10, calories_per_serving: null,
+    ingredients: [{ name: 'Яйца', amount: 2, unit: 'шт' }], steps: [{ text: 'Пожарить', timer_minutes: null }],
+  };
+  const s = setup([sse([{ type: 'tool_use', id: 'r1', name: 'show_recipe', input: recipe }], 'tool_use')]);
+  await s.run();
+  expect(s.requests).toHaveLength(1);
+  expect(s.appended).toHaveLength(2);
+});

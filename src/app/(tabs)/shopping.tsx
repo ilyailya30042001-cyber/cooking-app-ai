@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, Share, StyleSheet, TextInp
 
 import { useBarSpace } from '@/components/TabBar';
 import { Button, confirm, Empty, Group, IconButton, ScreenTitle, Txt, useKeyboardOpen } from '@/components/ui';
-import { addToShopping, shoppingStore } from '@/lib/kitchen';
+import { addToShopping, removeBought, shoppingStore } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 import { formatAmount } from '@/lib/units';
 
@@ -42,7 +42,11 @@ export default function ShoppingScreen() {
           <IconButton icon="add" label="Добавить" disabled={!name.trim()} onPress={add} />
         </View>
         {items.length === 0 ? (
-          <Empty icon="cart-outline" title="Список пуст" text="Добавьте продукт сами или попросите помощника составить список для блюда." />
+          <Empty
+            icon="cart-outline"
+            title="Список пуст"
+            text="Добавьте продукт сами или попросите помощника составить список для блюда."
+          />
         ) : (
           <Group style={{ marginHorizontal: 16 }}>
             {sorted.map((item) => (
@@ -58,7 +62,7 @@ export default function ShoppingScreen() {
                   <Ionicons
                     name={item.checked ? 'checkmark-circle' : 'ellipse-outline'}
                     size={25}
-                    color={item.checked ? t.primary : t.muted}
+                    color={item.checked ? t.ink : t.muted}
                   />
                   <Txt
                     color={item.checked ? t.muted : t.text}
@@ -90,18 +94,23 @@ export default function ShoppingScreen() {
             disabled={remaining.length === 0}
             onPress={() =>
               void Share.share({
-                message: ['Купить:', ...remaining.map((i) => `• ${[i.name, amount(i)].filter(Boolean).join(' — ')}`)].join('\n'),
+                message: [
+                  'Купить:',
+                  ...remaining.map((i) => `• ${[i.name, amount(i)].filter(Boolean).join(' — ')}`),
+                ].join('\n'),
               }).catch(() => {})
             }
           />
           {items.some((i) => i.checked) ? (
-            <Button grow kind="soft" title="Убрать купленное" onPress={() => shoppingStore.set((l) => l.filter((i) => !i.checked))} />
+            <Button grow kind="soft" title="Убрать купленное" onPress={removeBought} />
           ) : (
             <Button
               grow
               kind="soft"
               title="Очистить"
-              onPress={() => confirm('Очистить список?', 'Все продукты удалятся.', 'Очистить', () => shoppingStore.set([]))}
+              onPress={() =>
+                confirm('Очистить список?', 'Все продукты удалятся.', 'Очистить', () => shoppingStore.set([]))
+              }
             />
           )}
         </View>
@@ -111,7 +120,15 @@ export default function ShoppingScreen() {
 }
 
 const styles = StyleSheet.create({
-  add: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 12, paddingLeft: 18, paddingRight: 4, borderRadius: 26 },
+  add: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingLeft: 18,
+    paddingRight: 4,
+    borderRadius: 26,
+  },
   input: { flex: 1, minWidth: 0, minHeight: 52, lineHeight: undefined },
   item: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
   check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 16 },

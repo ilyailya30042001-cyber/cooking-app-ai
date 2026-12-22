@@ -56,7 +56,12 @@ const ACTIVITY: Record<string, string> = {
   cancel_timer: 'Отменяю таймер…',
   get_saved_recipe: 'Открываю рецепт…',
 };
-const activityText = (a: Activity) => (typeof a === 'object' ? (ACTIVITY[a.tool] ?? 'Работаю…') : 'Думаю…');
+const activityText = (a: Activity) =>
+  typeof a === 'object'
+    ? (ACTIVITY[a.tool] ?? 'Работаю…')
+    : a === 'switching'
+      ? 'Модель перегружена, пробую другую…'
+      : 'Думаю…';
 
 /** Сжимает фото: нейросети хватает 1280 точек, а запрос получается быстрее и дешевле. */
 async function preparePhoto(asset: ImagePicker.ImagePickerAsset): Promise<string> {
@@ -78,7 +83,7 @@ function ActionNote({ icon, text, href }: { icon: IconName; text: string; href: 
       onPress={() => router.navigate(href)}
       style={[styles.note, { backgroundColor: t.tint }]}
     >
-      <Ionicons name={icon} size={18} color={t.primary} />
+      <Ionicons name={icon} size={18} color={t.ink} />
       <Txt kind="note" style={{ flexShrink: 1 }}>
         {text}
       </Txt>
@@ -199,7 +204,10 @@ export default function ChatScreen() {
     }
   };
 
-  const canRetry = !live.busy && messages.at(-1)?.role === 'user';
+  // После карточки рецепта последним идёт результат инструмента: это законченный ответ, а не сбой.
+  const last = messages.at(-1);
+  const answered = Array.isArray(last?.content) && last.content.some((b) => b.type === 'tool_result');
+  const canRetry = !live.busy && last?.role === 'user' && (!answered || live.error !== null);
   const canSend = text.trim().length > 0 || photos.length > 0;
 
   return (
@@ -230,7 +238,9 @@ export default function ChatScreen() {
         onScroll={({ nativeEvent: e }) => {
           pinned.current = e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 80;
         }}
-        onContentSizeChange={() => messages.length > 0 && pinned.current && scroll.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() =>
+          messages.length > 0 && pinned.current && scroll.current?.scrollToEnd({ animated: false })
+        }
       >
         {messages.length === 0 && (
           <View style={{ gap: 10 }}>
@@ -253,7 +263,7 @@ export default function ChatScreen() {
                   onPress={() => send(idea.text)}
                   style={({ pressed }) => [styles.idea, pressed && { backgroundColor: t.tint }]}
                 >
-                  <Ionicons name={idea.icon} size={22} color={t.primary} />
+                  <Ionicons name={idea.icon} size={22} color={t.ink} />
                   <Txt style={{ flex: 1 }}>{idea.text}</Txt>
                 </Pressable>
               ))}
@@ -266,7 +276,7 @@ export default function ChatScreen() {
         {live.text !== '' && <RichText text={live.text} />}
         {live.busy && live.activity !== 'writing' && (
           <View style={styles.status}>
-            <ActivityIndicator color={t.primary} />
+            <ActivityIndicator color={t.ink} />
             <Txt kind="label" color={t.muted}>
               {activityText(live.activity)}
             </Txt>

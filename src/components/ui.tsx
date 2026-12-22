@@ -60,6 +60,18 @@ export function ScreenTitle({ title, children }: { title: string; children?: Rea
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const rows = Children.toArray(children);
+  if (t.look === 'android') {
+    // В Android строки списка — отдельные плитки с маленьким зазором.
+    return (
+      <View style={[{ borderRadius: t.radius, overflow: 'hidden', gap: 3 }, style]}>
+        {rows.map((row, index) => (
+          <View key={index} style={{ backgroundColor: t.surface, borderRadius: 6, overflow: 'hidden' }}>
+            {row}
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View style={[{ backgroundColor: t.surface, borderRadius: t.radius, overflow: 'hidden' }, style]}>
       {rows.map((row, index) => (
@@ -82,7 +94,7 @@ export function Button(props: {
 }) {
   const t = useTheme();
   const primary = props.kind !== 'soft';
-  const color = primary ? t.onPrimary : t.primary;
+  const color = primary ? t.onPrimary : t.ink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -122,7 +134,7 @@ export function IconButton(props: {
         { backgroundColor: props.background, opacity: props.disabled ? 0.4 : pressed ? 0.6 : 1 },
       ]}
     >
-      <Ionicons name={props.icon} size={23} color={props.color ?? t.primary} />
+      <Ionicons name={props.icon} size={23} color={props.color ?? t.ink} />
     </Pressable>
   );
 }
@@ -159,8 +171,13 @@ export function Segments<T extends string>(props: {
   onChange: (value: T) => void;
 }) {
   const t = useTheme();
+  const android = t.look === 'android';
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={props.label} style={[styles.segments, { backgroundColor: t.sunken }]}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={props.label}
+      style={[styles.segments, android ? styles.connected : { backgroundColor: t.sunken }]}
+    >
       {props.options.map(({ value, title }) => {
         const selected = value === props.value;
         return (
@@ -169,20 +186,63 @@ export function Segments<T extends string>(props: {
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             onPress={() => props.onChange(value)}
-            style={[styles.segment, selected && { backgroundColor: t.thumb }]}
+            style={[
+              styles.segment,
+              android && { minHeight: 44, borderRadius: selected ? 22 : 10, backgroundColor: t.tint },
+              selected && { backgroundColor: t.thumb },
+            ]}
           >
             <Txt
               kind="label"
               numberOfLines={1}
               maxFontSizeMultiplier={1.2}
               color={selected ? t.onThumb : t.text}
-              style={{ fontSize: t.look === 'ios' ? 14 : 12, letterSpacing: 0 }}
+              style={{ fontSize: t.look === 'nothing' ? 12 : 14, letterSpacing: 0 }}
             >
               {title}
             </Txt>
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Оценка звёздами: с onChange — кнопки, без него — просто показ. */
+export function Stars({
+  value,
+  size = 18,
+  onChange,
+}: {
+  value: number;
+  size?: number;
+  onChange?: (value: number) => void;
+}) {
+  const t = useTheme();
+  const stars = [1, 2, 3, 4, 5].map((n) => {
+    const icon = value >= n - 0.25 ? 'star' : value >= n - 0.75 ? 'star-half' : 'star-outline';
+    const star = <Ionicons name={icon} size={size} color={value >= n - 0.75 ? t.accent : t.muted} />;
+    if (!onChange) return <Fragment key={n}>{star}</Fragment>;
+    return (
+      <Pressable
+        key={n}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: value === n }}
+        accessibilityLabel={`${n} из 5`}
+        onPress={() => onChange(n)}
+        style={{ padding: 6 }}
+      >
+        {star}
+      </Pressable>
+    );
+  });
+  return (
+    <View
+      accessible={!onChange}
+      accessibilityLabel={onChange ? undefined : `Оценка ${value.toFixed(1)} из 5`}
+      style={{ flexDirection: 'row', gap: onChange ? 0 : 2 }}
+    >
+      {stars}
     </View>
   );
 }
@@ -228,7 +288,15 @@ const styles = StyleSheet.create({
   },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: 22 },
+  connected: { padding: 0, gap: 3 },
   segments: { flexDirection: 'row', borderRadius: 22, padding: 3 },
-  segment: { flex: 1, minHeight: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  segment: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   empty: { alignItems: 'center', paddingHorizontal: 24, paddingVertical: 48, gap: 8 },
 });

@@ -1,21 +1,19 @@
 import OpenAI from 'openai';
 
 import { SYSTEM } from '../prompt';
-import { toolDefinitions } from '../tools';
+import { type ToolDefinition, toolDefinitions } from '../tools';
 import { assistantMessage, userParts } from './convert';
 import { ChatError, type ChatMessage, type Provider } from './types';
 
 type Item = OpenAI.Responses.ResponseInputItem;
 
-const tools = toolDefinitions.map(
-  ({ name, description, schema }): OpenAI.Responses.FunctionTool => ({
-    type: 'function',
-    name,
-    description,
-    parameters: schema,
-    strict: true,
-  }),
-);
+const toTool = ({ name, description, schema }: ToolDefinition): OpenAI.Responses.FunctionTool => ({
+  type: 'function',
+  name,
+  description,
+  parameters: schema,
+  strict: true,
+});
 
 function toItems(message: ChatMessage): Item[] {
   if (message.role === 'assistant') return (message.native as Item[]) ?? [];
@@ -40,15 +38,15 @@ export function openaiProvider(apiKey: string, fetchImpl?: typeof fetch): Provid
     async check() {
       await client.models.list();
     },
-    async step({ model, messages, signal, onText, onActivity }) {
+    async step({ model, messages, signal, system = SYSTEM, tools = toolDefinitions, onText, onActivity }) {
       let text = '';
       let response: OpenAI.Responses.Response | undefined;
       const stream = await client.responses.create(
         {
           model,
-          instructions: SYSTEM,
+          instructions: system,
           input: messages.flatMap(toItems),
-          tools,
+          tools: tools.map(toTool),
           max_output_tokens: 32_000,
           stream: true,
           // Переписка живёт на телефоне, поэтому рассуждения возвращаем сами, в зашифрованном виде.

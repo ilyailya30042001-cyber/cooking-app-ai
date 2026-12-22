@@ -1,5 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 
+import type { ToolDefinition } from '../tools';
+
 /**
  * Переписка хранится в формате Claude: по нему рисуется экран.
  * native — тот же ответ в исходном формате другой нейросети. Его возвращают без изменений,
@@ -7,7 +9,8 @@ import type Anthropic from '@anthropic-ai/sdk';
  */
 export type ChatMessage = Anthropic.Beta.BetaMessageParam & { native?: unknown };
 
-export type Activity = 'thinking' | 'writing' | { tool: string };
+/** switching — модель перегружена, пробуем запасную. */
+export type Activity = 'thinking' | 'writing' | 'switching' | { tool: string };
 
 export type ToolCall = { id: string; name: string; input: unknown };
 
@@ -22,6 +25,9 @@ export type StepOptions = {
   model: string;
   messages: ChatMessage[];
   signal: AbortSignal;
+  /** Для отдельных задач вроде поиска рецептов; по умолчанию — помощник и его инструменты. */
+  system?: string;
+  tools?: ToolDefinition[];
   onText: (textSoFar: string) => void;
   onActivity: (activity: Activity) => void;
 };
