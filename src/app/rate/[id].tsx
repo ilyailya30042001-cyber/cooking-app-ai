@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CatChef } from '@/components/CatChef';
+import { Scene } from '@/components/Scene';
 import { Button, Empty, Stars, Txt } from '@/components/ui';
 import { clearProgress, rateCook, recipesStore, SCORES } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
@@ -25,7 +25,7 @@ export default function RateScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}
       >
-        <CatChef />
+        <Scene />
         <Txt kind="title" style={{ textAlign: 'center' }}>
           Как получилось?
         </Txt>

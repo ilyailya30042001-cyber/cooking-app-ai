@@ -31,6 +31,9 @@ export type Timer = {
 export type Look = 'ios' | 'android' | 'nothing';
 export type Scheme = 'system' | 'light' | 'dark';
 
+/** Своя картинка для рецептов: имя файла в папке приложения и отношение ширины к высоте. */
+export type MyScene = { id: string; file: string; ratio: number };
+
 export type Settings = {
   look: Look;
   palette: PaletteId;
@@ -41,6 +44,9 @@ export type Settings = {
   /** Выбранная модель для каждой нейросети. */
   models: Record<ProviderId, string>;
   servings: number;
+  /** Картинка над рецептами: готовая (pixel, cozy, palette) или id своей. */
+  scene: string;
+  scenes: MyScene[];
   allergies: string;
   preferences: string;
 };
@@ -52,6 +58,8 @@ export const settingsStore = createStore<Settings>('settings', {
   provider: 'anthropic',
   models: DEFAULT_MODELS,
   servings: 2,
+  scene: 'pixel',
+  scenes: [],
   allergies: '',
   preferences: '',
 });

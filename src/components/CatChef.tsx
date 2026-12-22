@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
+import { useMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
 const FRAMES = 8;
@@ -10,12 +11,7 @@ const FRAME_MS = 240;
 /** Номер кадра; стоит на первом, если в телефоне отключена анимация. */
 function useFrame() {
   const [frame, setFrame] = useState(0);
-  const [moving, setMoving] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => setMoving(!reduced));
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', (reduced) => setMoving(!reduced));
-    return () => listener.remove();
-  }, []);
+  const moving = useMotion();
   useEffect(() => {
     if (!moving) return;
     const timer = setInterval(() => setFrame((value) => (value + 1) % FRAMES), FRAME_MS);
@@ -50,12 +46,7 @@ export function CatChef() {
   const green = gray ? metal : '#4E9B57';
 
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="Котик в поварском колпаке готовит на кухне"
-      style={[styles.scene, { borderRadius: t.radius - 4, backgroundColor: t.tint }]}
-    >
+    <View style={[styles.scene, { backgroundColor: t.tint }]}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 360 180">
         {[30, 60, 90, 120].map((y) => (
           <Line key={y} x1={0} x2={360} y1={y} y2={y} stroke={tile} strokeWidth={2} />
@@ -103,7 +94,7 @@ export function CatChef() {
 }
 
 const styles = StyleSheet.create({
-  scene: { width: '100%', maxWidth: 520, aspectRatio: 2, alignSelf: 'center', overflow: 'hidden' },
+  scene: { width: '100%', aspectRatio: 2, overflow: 'hidden' },
   // Кадр 312×457; низ плиты совпадает с низом сцены.
   window: {
     position: 'absolute',

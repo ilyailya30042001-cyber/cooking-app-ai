@@ -20,7 +20,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { formatAmount, plural, scaleIngredients } from '@/lib/units';
 
-import { CatChef } from './CatChef';
+import { Scene } from './Scene';
 import { Progress } from './dots';
 import { Button, Stars, Stepper, Txt } from './ui';
 
@@ -60,7 +60,7 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
 
   return (
     <View style={[{ gap: 8 }, card && { backgroundColor: t.surface, borderRadius: t.radius, padding: 16 }]}>
-      <CatChef />
+      <Scene />
       <Txt kind="title" style={{ marginTop: 6 }}>
         {recipe.title}
       </Txt>

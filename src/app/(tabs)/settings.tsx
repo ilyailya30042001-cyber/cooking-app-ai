@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { ScenePicker } from '@/components/ScenePicker';
 import { useBarSpace } from '@/components/TabBar';
 import { Button, confirm, Group, ScreenTitle, Segments, Stepper, Txt } from '@/components/ui';
 import { createProvider, describeError } from '@/lib/ai';
@@ -199,6 +200,12 @@ export default function SettingsScreen() {
             {settings.look !== 'nothing' && (
               <PalettePicker value={settings.palette} onChange={(palette) => update({ palette })} />
             )}
+          </Section>
+          <Section
+            title="Картинка у рецептов"
+            hint="Подойдёт гифка или обычная картинка до 30 МБ. Своя картинка хранится только в телефоне."
+          >
+            <ScenePicker />
           </Section>
           <Section title="Нейросеть">
             <Segments

@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TimerRow, useTick } from '@/components/TimerRow';
-import { CatChef } from '@/components/CatChef';
+import { Scene } from '@/components/Scene';
 import { Progress } from '@/components/dots';
 import { Button, Empty, Group, Txt } from '@/components/ui';
 import { progressStore, recipesStore, startTimer, timersStore, toggleStep } from '@/lib/kitchen';
@@ -47,7 +47,7 @@ export default function CookScreen() {
           <Txt kind="step">{step.text}</Txt>
         ) : (
           <>
-            <CatChef />
+            <Scene />
             <Txt kind="title">Подготовьте продукты</Txt>
             <Group>
               {scaleIngredients(recipe.ingredients, recipe.servings, servings).map((i, index) => (
