@@ -1,8 +1,9 @@
 import { fetch as expoFetch } from 'expo/fetch';
 import { useSyncExternalStore } from 'react';
 
-import { type Activity, type ChatMessage, createClient, describeError, runTurn } from './ai';
+import { type Activity, type ChatMessage, createProvider, describeError, runTurn } from './ai';
 import { settingsStore } from './kitchen';
+import { PROVIDERS } from './providers/catalog';
 import { loadApiKey } from './secret';
 import { storage } from './storage';
 import { createStore, newId } from './store';
@@ -111,16 +112,17 @@ export async function requestReply(): Promise<void> {
   // После «Стоп» или «Новый чат» запоздавшие события этого хода не должны менять экран.
   const active = () => controller === current;
   try {
-    const key = await loadApiKey();
+    const { provider, models } = settingsStore.get();
+    const key = await loadApiKey(provider);
     if (!active()) return;
     if (!key) {
-      setLive({ ...IDLE, error: 'Добавьте ключ нейросети в разделе «Профиль», чтобы помощник мог отвечать.' });
+      setLive({ ...IDLE, error: `Добавьте ключ ${PROVIDERS[provider].name} в разделе «Профиль», чтобы помощник мог отвечать.` });
       return;
     }
     refreshUnansweredState();
     await runTurn({
-      client: createClient(key, streamingFetch),
-      model: settingsStore.get().model,
+      provider: createProvider(provider, key, streamingFetch),
+      model: models[provider],
       history: withImages(messagesStore.get()),
       signal: current.signal,
       onText: (text) => active() && setLive({ text }),
@@ -142,6 +144,9 @@ export function stopReply() {
   controller = null;
   setLive(IDLE);
 }
+
+/** Есть ли ответы, привязанные к выбранной модели: их подписи другая модель не примет. */
+export const hasReplies = () => messagesStore.get().some((m) => m.role === 'assistant');
 
 export function newChat() {
   stopReply();

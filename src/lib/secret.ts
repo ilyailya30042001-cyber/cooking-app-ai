@@ -1,10 +1,14 @@
 import * as SecureStore from 'expo-secure-store';
 
-// Ключ лежит в Keychain (iOS) / Keystore (Android), не попадает в обычную базу
-// приложения и не переносится в резервной копии на другое устройство.
-const NAME = 'anthropic_api_key';
+import type { ProviderId } from './providers/catalog';
+
+// Ключи лежат в Keychain (iOS) / Keystore (Android), не попадают в обычную базу
+// приложения и не переносятся в резервной копии на другое устройство.
 const OPTIONS = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 
-export const loadApiKey = () => SecureStore.getItemAsync(NAME, OPTIONS);
-export const saveApiKey = (key: string) => SecureStore.setItemAsync(NAME, key, OPTIONS);
-export const deleteApiKey = () => SecureStore.deleteItemAsync(NAME, OPTIONS);
+const name = (provider: ProviderId) => `${provider}_api_key`;
+
+export const loadApiKey = (provider: ProviderId) => SecureStore.getItemAsync(name(provider), OPTIONS);
+export const saveApiKey = (provider: ProviderId, key: string) =>
+  SecureStore.setItemAsync(name(provider), key, OPTIONS);
+export const deleteApiKey = (provider: ProviderId) => SecureStore.deleteItemAsync(name(provider), OPTIONS);

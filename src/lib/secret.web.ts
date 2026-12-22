@@ -1,10 +1,12 @@
-// В браузере защищённого хранилища нет: ключ живёт только в памяти вкладки.
-let memory: string | null = null;
+import type { ProviderId } from './providers/catalog';
 
-export const loadApiKey = async () => memory;
-export const saveApiKey = async (key: string) => {
-  memory = key;
+// В браузере защищённого хранилища нет: ключи живут только в памяти вкладки.
+const memory = new Map<ProviderId, string>();
+
+export const loadApiKey = async (provider: ProviderId) => memory.get(provider) ?? null;
+export const saveApiKey = async (provider: ProviderId, key: string) => {
+  memory.set(provider, key);
 };
-export const deleteApiKey = async () => {
-  memory = null;
+export const deleteApiKey = async (provider: ProviderId) => {
+  memory.delete(provider);
 };

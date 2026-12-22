@@ -1,4 +1,5 @@
 import { cancelTimerNotification, scheduleTimer } from './notify';
+import { DEFAULT_MODELS, type ProviderId } from './providers/catalog';
 import { createStore, newId } from './store';
 import { mergeShopping, type Ingredient, type ShoppingItem } from './units';
 
@@ -22,24 +23,29 @@ export type Timer = {
   notificationId: string | null;
 };
 
-export const MODELS = [
-  { id: 'claude-opus-5-6', name: 'Opus 5.6', note: 'самые точные ответы' },
-  { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', note: 'вдвое дешевле' },
-] as const;
-
 export type Settings = {
-  model: (typeof MODELS)[number]['id'];
+  provider: ProviderId;
+  /** Выбранная модель для каждой нейросети. */
+  models: Record<ProviderId, string>;
   servings: number;
   allergies: string;
   preferences: string;
 };
 
 export const settingsStore = createStore<Settings>('settings', {
-  model: 'claude-opus-5-6',
+  provider: 'anthropic',
+  models: DEFAULT_MODELS,
   servings: 2,
   allergies: '',
   preferences: '',
 });
+
+// В версии 1.0 модель была одна и лежала в поле model: сохраняем прежний выбор.
+const legacy = settingsStore.get() as Settings & { model?: string };
+if (legacy.model) {
+  const { model, ...rest } = legacy;
+  settingsStore.set({ ...rest, models: { ...rest.models, anthropic: model } });
+}
 export const recipesStore = createStore<Recipe[]>('recipes', []);
 export const shoppingStore = createStore<ShoppingItem[]>('shopping', []);
 export const timersStore = createStore<Timer[]>('timers', []);

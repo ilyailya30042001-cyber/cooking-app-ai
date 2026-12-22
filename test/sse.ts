@@ -27,3 +27,8 @@ export function sse(blocks: Record<string, any>[], stop_reason: string): string 
   events.push({ type: 'message_stop' });
   return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 }
+
+/** Поток событий в формате OpenAI: для Responses API и Chat Completions. */
+export const events = (list: Record<string, unknown>[]): string =>
+  list.map((e) => `${e.type ? `event: ${e.type}\n` : ''}data: ${JSON.stringify(e)}\n\n`).join('') +
+  (list[0]?.type ? '' : 'data: [DONE]\n\n');

@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 
 import {
@@ -112,18 +111,19 @@ const TOOLS = {
 
 export type ToolName = keyof typeof TOOLS;
 
-export const toolDefinitions = Object.entries(TOOLS).map(
-  ([name, { description, schema }]): Anthropic.Beta.BetaTool => {
-    const { $schema: _, ...input_schema } = z.toJSONSchema(schema);
-    return {
-      name,
-      description,
-      input_schema: input_schema as Anthropic.Beta.BetaTool.InputSchema,
-      strict: true,
-      eager_input_streaming: true,
-    };
-  },
-);
+export type JsonSchema = {
+  type?: string | string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  anyOf?: JsonSchema[];
+  [key: string]: unknown;
+};
+
+export const toolDefinitions = Object.entries(TOOLS).map(([name, { description, schema }]) => {
+  const { $schema: _, ...rest } = z.toJSONSchema(schema);
+  return { name, description, schema: rest as JsonSchema };
+});
 
 export async function runTool(name: string, input: unknown): Promise<ToolResult> {
   if (!Object.hasOwn(TOOLS, name)) return { text: `Неизвестный инструмент ${name}`, isError: true };

@@ -31,6 +31,8 @@ import {
   stopReply,
   useLive,
 } from '@/lib/chat';
+import { settingsStore } from '@/lib/kitchen';
+import { seesPhotos } from '@/lib/providers/catalog';
 import { useTheme } from '@/lib/theme';
 import { recipeSchema } from '@/lib/tools';
 
@@ -158,6 +160,11 @@ export default function ChatScreen() {
   };
 
   const addPhoto = async (source: 'camera' | 'library') => {
+    const { provider, models } = settingsStore.get();
+    if (!seesPhotos(provider, models[provider])) {
+      Alert.alert('Эта модель не видит фото', 'Выберите другую модель в разделе «Профиль».');
+      return;
+    }
     try {
       if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
         Alert.alert('Нет доступа к камере', 'Разрешите камеру для Cooking в настройках телефона.');
