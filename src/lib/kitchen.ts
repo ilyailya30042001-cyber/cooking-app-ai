@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { cancelTimerNotification, scheduleTimer } from './notify';
 import { DEFAULT_MODELS, type ProviderId } from './providers/catalog';
 import { createStore, newId } from './store';
@@ -21,9 +23,16 @@ export type Timer = {
   /** Сколько осталось, если таймер на паузе. */
   pausedMs: number | null;
   notificationId: string | null;
+  /** Полная длительность для полосы прогресса; у таймеров из старых версий её нет. */
+  totalMs?: number;
 };
 
+export type Look = 'ios' | 'nothing';
+export type Scheme = 'system' | 'light' | 'dark';
+
 export type Settings = {
+  look: Look;
+  scheme: Scheme;
   provider: ProviderId;
   /** Выбранная модель для каждой нейросети. */
   models: Record<ProviderId, string>;
@@ -33,6 +42,8 @@ export type Settings = {
 };
 
 export const settingsStore = createStore<Settings>('settings', {
+  look: Platform.OS === 'ios' ? 'ios' : 'nothing',
+  scheme: 'system',
   provider: 'anthropic',
   models: DEFAULT_MODELS,
   servings: 2,
@@ -82,7 +93,7 @@ async function attachNotification(id: string): Promise<boolean> {
 export async function startTimer(label: string, seconds: number) {
   const id = newId();
   const endsAt = Date.now() + seconds * 1000;
-  timersStore.set((list) => [...list, { id, label, endsAt, pausedMs: null, notificationId: null }]);
+  timersStore.set((list) => [...list, { id, label, endsAt, pausedMs: null, notificationId: null, totalMs: seconds * 1000 }]);
   return { id, notified: await attachNotification(id) };
 }
 
@@ -114,6 +125,6 @@ export const togglePause = (id: string) =>
 export const addMinute = (id: string) =>
   changeTimer(id, (t) =>
     t.pausedMs === null
-      ? { endsAt: Math.max(Date.now(), t.endsAt) + 60_000 }
-      : { pausedMs: t.pausedMs + 60_000 },
+      ? { endsAt: Math.max(Date.now(), t.endsAt) + 60_000, totalMs: (t.totalMs ?? 0) + 60_000 }
+      : { pausedMs: t.pausedMs + 60_000, totalMs: (t.totalMs ?? 0) + 60_000 },
   );

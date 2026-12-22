@@ -1,14 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button, confirm, Empty, IconButton } from '@/components/ui';
+import { useBarSpace } from '@/components/TabBar';
+import { Button, confirm, Empty, Group, IconButton, ScreenTitle, Txt, useKeyboardOpen } from '@/components/ui';
 import { addToShopping, shoppingStore } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 import { formatAmount } from '@/lib/units';
 
 export default function ShoppingScreen() {
   const t = useTheme();
+  const barSpace = useBarSpace();
+  const keyboard = useKeyboardOpen();
   const items = shoppingStore.use();
   const [name, setName] = useState('');
   const sorted = [...items].sort((a, b) => Number(a.checked) - Number(b.checked));
@@ -22,64 +25,64 @@ export default function ShoppingScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={100} style={{ flex: 1 }}>
-      <View style={[styles.add, { backgroundColor: t.surface, borderColor: t.border }]}>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          onSubmitEditing={add}
-          submitBehavior="submit"
-          returnKeyType="done"
-          placeholder="Добавить продукт"
-          placeholderTextColor={t.muted}
-          style={{ flex: 1, minWidth: 0, color: t.text, fontSize: 16, minHeight: 44 }}
-        />
-        <IconButton icon="add" label="Добавить" disabled={!name.trim()} onPress={add} />
-      </View>
-      <FlatList
-        data={sorted}
-        keyExtractor={(i) => i.id}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}
-        ListEmptyComponent={
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 16 }}>
+        <ScreenTitle title="Покупки" />
+        <View style={[styles.add, { backgroundColor: t.surface }]}>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={add}
+            submitBehavior="submit"
+            returnKeyType="done"
+            placeholder="Добавить продукт"
+            placeholderTextColor={t.muted}
+            style={[t.font.body, styles.input, { color: t.text }]}
+          />
+          <IconButton icon="add" label="Добавить" disabled={!name.trim()} onPress={add} />
+        </View>
+        {items.length === 0 ? (
           <Empty icon="cart-outline" title="Список пуст" text="Добавьте продукт сами или попросите помощника составить список для блюда." />
-        }
-        renderItem={({ item }) => (
-          <View style={[styles.item, { borderColor: t.border }]}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: item.checked }}
-              style={styles.check}
-              onPress={() =>
-                shoppingStore.set((list) => list.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)))
-              }
-            >
-              <Ionicons
-                name={item.checked ? 'checkmark-circle' : 'ellipse-outline'}
-                size={26}
-                color={item.checked ? t.primary : t.muted}
-              />
-              <Text
-                style={[
-                  styles.name,
-                  { color: item.checked ? t.muted : t.text, textDecorationLine: item.checked ? 'line-through' : 'none' },
-                ]}
-              >
-                {item.name}
-              </Text>
-              <Text style={{ color: t.muted, fontSize: 15 }}>{amount(item)}</Text>
-            </Pressable>
-            <IconButton
-              icon="close"
-              label={`Удалить: ${item.name}`}
-              color={t.muted}
-              onPress={() => shoppingStore.set((list) => list.filter((i) => i.id !== item.id))}
-            />
-          </View>
+        ) : (
+          <Group style={{ marginHorizontal: 16 }}>
+            {sorted.map((item) => (
+              <View key={item.id} style={styles.item}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: item.checked }}
+                  style={styles.check}
+                  onPress={() =>
+                    shoppingStore.set((list) => list.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)))
+                  }
+                >
+                  <Ionicons
+                    name={item.checked ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={25}
+                    color={item.checked ? t.primary : t.muted}
+                  />
+                  <Txt
+                    color={item.checked ? t.muted : t.text}
+                    style={{ flex: 1, textDecorationLine: item.checked ? 'line-through' : 'none' }}
+                  >
+                    {item.name}
+                  </Txt>
+                  <Txt kind="note" color={t.muted}>
+                    {amount(item)}
+                  </Txt>
+                </Pressable>
+                <IconButton
+                  icon="close"
+                  label={`Удалить: ${item.name}`}
+                  color={t.muted}
+                  onPress={() => shoppingStore.set((list) => list.filter((i) => i.id !== item.id))}
+                />
+              </View>
+            ))}
+          </Group>
         )}
-      />
-      {items.length > 0 && (
-        <View style={styles.actions}>
+      </ScrollView>
+      {items.length > 0 && !keyboard && (
+        <View style={[styles.actions, { paddingBottom: barSpace || 12 }]}>
           <Button
             grow
             icon="share-outline"
@@ -108,9 +111,9 @@ export default function ShoppingScreen() {
 }
 
 const styles = StyleSheet.create({
-  add: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginVertical: 8, paddingLeft: 14, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
-  item: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
-  check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  name: { flex: 1, fontSize: 17 },
-  actions: { flexDirection: 'row', gap: 8, padding: 16 },
+  add: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 12, paddingLeft: 18, paddingRight: 4, borderRadius: 26 },
+  input: { flex: 1, minWidth: 0, minHeight: 52, lineHeight: undefined },
+  item: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
+  check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 16 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
 });

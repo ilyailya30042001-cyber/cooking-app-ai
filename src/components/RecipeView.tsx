@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { addToShopping, recipesStore, saveRecipe, type Recipe, type RecipeData } from '@/lib/kitchen';
+import { addToShopping, type Recipe, type RecipeData, recipesStore, saveRecipe } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 import { formatAmount, plural, scaleIngredients } from '@/lib/units';
 
-import { Button, Stepper } from './ui';
+import { Button, Stepper, Txt } from './ui';
 
 export const recipeMeta = (r: RecipeData) =>
   [`${Math.round(r.time_minutes)} мин`, r.calories_per_serving !== null && `≈ ${Math.round(r.calories_per_serving)} ккал на порцию`]
@@ -29,46 +29,52 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
   };
 
   return (
-    <View
-      style={[
-        styles.box,
-        card && { backgroundColor: t.surface, borderColor: t.border, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
-      ]}
-    >
-      <Text style={[styles.title, { color: t.text }]}>{recipe.title}</Text>
-      <Text style={[styles.text, { color: t.muted }]}>{recipeMeta(recipe)}</Text>
-      {!!recipe.description && <Text style={[styles.text, { color: t.text }]}>{recipe.description}</Text>}
+    <View style={[{ gap: 8 }, card && { backgroundColor: t.surface, borderRadius: t.radius, padding: 18 }]}>
+      <Txt kind="title">{recipe.title}</Txt>
+      <Txt kind="note" color={t.muted}>
+        {recipeMeta(recipe)}
+      </Txt>
+      {!!recipe.description && <Txt>{recipe.description}</Txt>}
 
       <View style={styles.head}>
-        <Text style={[styles.subtitle, { color: t.text }]}>Ингредиенты</Text>
+        <Txt kind="headline">Ингредиенты</Txt>
         <Stepper
           value={servings}
           onChange={(value) => {
             setServings(value);
             setAdded(null);
           }}
-          label={
-            Number.isInteger(servings) ? plural(servings, 'порция', 'порции', 'порций') : `${servings} порции`
-          }
+          label={Number.isInteger(servings) ? plural(servings, 'порция', 'порции', 'порций') : `${servings} порции`}
         />
       </View>
       {ingredients.map((item, index) => (
         <View key={index} style={[styles.ingredient, { borderColor: t.border }]}>
-          <Text style={[styles.text, { color: t.text, flex: 1 }]}>{item.name}</Text>
-          <Text style={[styles.text, styles.amount, { color: t.text }]}>{formatAmount(item.amount, item.unit)}</Text>
+          <Txt style={{ flex: 1 }}>{item.name}</Txt>
+          <Txt style={[t.bold, { fontVariant: ['tabular-nums'] }]}>{formatAmount(item.amount, item.unit)}</Txt>
         </View>
       ))}
 
-      <Text style={[styles.subtitle, { color: t.text, marginTop: 8 }]}>Приготовление</Text>
+      <Txt kind="headline" style={{ marginTop: 10 }}>
+        Приготовление
+      </Txt>
       {recipe.steps.map((step, index) => (
         <View key={index} style={styles.step}>
-          <Text style={[styles.text, styles.stepNumber, { color: t.primary }]}>{index + 1}</Text>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[styles.text, { color: t.text }]}>{step.text}</Text>
+          <Txt
+            kind={t.look === 'ios' ? 'headline' : 'title'}
+            color={t.look === 'ios' ? t.primary : t.accent}
+            style={{ minWidth: 20 }}
+          >
+            {index + 1}
+          </Txt>
+          <View style={{ flex: 1, gap: 2, paddingTop: t.look === 'ios' ? 0 : 5 }}>
+            <Txt>{step.text}</Txt>
             {step.timer_minutes !== null && (
-              <Text style={{ color: t.accent, fontSize: 14 }}>
-                <Ionicons name="timer-outline" size={14} /> {step.timer_minutes} мин
-              </Text>
+              <View style={styles.time}>
+                <Ionicons name="timer-outline" size={15} color={t.accent} />
+                <Txt kind="note" color={t.accent}>
+                  {step.timer_minutes} мин
+                </Txt>
+              </View>
             )}
           </View>
         </View>
@@ -103,14 +109,9 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
 }
 
 const styles = StyleSheet.create({
-  box: { borderRadius: 18, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 17, fontWeight: '700' },
-  text: { fontSize: 16, lineHeight: 23 },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, gap: 8 },
-  ingredient: { flexDirection: 'row', gap: 12, paddingVertical: 7, borderBottomWidth: StyleSheet.hairlineWidth },
-  amount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, gap: 8 },
+  ingredient: { flexDirection: 'row', gap: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
-  stepNumber: { fontWeight: '700', minWidth: 18 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
 });

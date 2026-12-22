@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button, confirm, Stepper } from '@/components/ui';
+import { useBarSpace } from '@/components/TabBar';
+import { Button, confirm, Group, ScreenTitle, Segments, Stepper, Txt } from '@/components/ui';
 import { createProvider, describeError } from '@/lib/ai';
 import { hasReplies, newChat, streamingFetch } from '@/lib/chat';
 import { type Settings, settingsStore } from '@/lib/kitchen';
@@ -15,9 +16,15 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   const t = useTheme();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{title}</Text>
+      <Txt kind="label" color={t.muted} style={{ paddingHorizontal: 16 }}>
+        {title}
+      </Txt>
       {children}
-      {hint && <Text style={{ color: t.muted, fontSize: 14, lineHeight: 20 }}>{hint}</Text>}
+      {hint && (
+        <Txt kind="note" color={t.muted} style={{ paddingHorizontal: 16 }}>
+          {hint}
+        </Txt>
+      )}
     </View>
   );
 }
@@ -52,10 +59,13 @@ function ApiKey({ provider }: { provider: ProviderId }) {
 
   if (stored) {
     return (
-      <Section title={`Ключ ${info.name}`} hint={`Хранится в защищённом хранилище телефона и отправляется только в ${info.company}.`}>
-        <View style={[styles.box, styles.row, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <Section
+        title={`Ключ ${info.name}`}
+        hint={`Хранится в защищённом хранилище телефона и отправляется только в ${info.company}.`}
+      >
+        <View style={[styles.box, styles.row, { backgroundColor: t.surface }]}>
           <Ionicons name="checkmark-circle" size={22} color={t.primary} />
-          <Text style={{ color: t.text, fontSize: 16, flex: 1 }}>Подключён, …{stored.slice(-4)}</Text>
+          <Txt style={{ flex: 1 }}>Подключён, …{stored.slice(-4)}</Txt>
           <Button
             kind="soft"
             title="Удалить"
@@ -70,7 +80,10 @@ function ApiKey({ provider }: { provider: ProviderId }) {
     );
   }
   return (
-    <Section title={`Ключ ${info.name}`} hint={`Ключ создаётся на сайте ${info.company}. Запросы оплачиваются с баланса этого аккаунта; подписка на чат ключ не заменяет.`}>
+    <Section
+      title={`Ключ ${info.name}`}
+      hint={`Ключ создаётся на сайте ${info.company}. Запросы оплачиваются с баланса этого аккаунта; подписка на чат ключ не заменяет.`}
+    >
       <TextInput
         value={draft}
         onChangeText={setDraft}
@@ -80,11 +93,20 @@ function ApiKey({ provider }: { provider: ProviderId }) {
         placeholder={info.keyPlaceholder}
         placeholderTextColor={t.muted}
         accessibilityLabel={`Ключ ${info.name}`}
-        style={[styles.box, { backgroundColor: t.surface, borderColor: t.border, color: t.text }]}
+        style={[t.font.body, styles.box, { backgroundColor: t.surface, color: t.text }]}
       />
-      {error && <Text accessibilityRole="alert" style={{ color: t.accent, fontSize: 15 }}>{error}</Text>}
+      {error && (
+        <Txt accessibilityRole="alert" color={t.accent}>
+          {error}
+        </Txt>
+      )}
       <View style={styles.row}>
-        <Button grow title={busy ? 'Проверяю…' : 'Сохранить'} disabled={busy || !draft.trim()} onPress={() => void save()} />
+        <Button
+          grow
+          title={busy ? 'Проверяю…' : 'Сохранить'}
+          disabled={busy || !draft.trim()}
+          onPress={() => void save()}
+        />
         <Button grow kind="soft" title="Получить ключ" onPress={() => void Linking.openURL(info.keyUrl)} />
       </View>
     </Section>
@@ -93,6 +115,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
 
 export default function SettingsScreen() {
   const t = useTheme();
+  const barSpace = useBarSpace();
   const settings = settingsStore.use();
   const update = (change: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...change }));
   const { provider } = settings;
@@ -105,81 +128,109 @@ export default function SettingsScreen() {
       update(change);
     });
   };
-  const field = [styles.box, styles.area, { backgroundColor: t.surface, borderColor: t.border, color: t.text }];
+  const field = [t.font.body, styles.box, styles.area, { backgroundColor: t.surface, color: t.text }];
 
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={100} style={{ flex: 1 }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26 }}>
-        <Section title="Нейросеть">
-          <View style={[styles.row, { flexWrap: 'wrap' }]}>
-            {PROVIDER_IDS.map((id) => (
-              <Button
-                key={id}
-                grow
-                kind={id === provider ? 'primary' : 'soft'}
-                title={PROVIDERS[id].name}
-                onPress={() => switchAi({ provider: id })}
-              />
-            ))}
-          </View>
-        </Section>
-        <ApiKey key={provider} provider={provider} />
-        <Section title="Модель">
-          {PROVIDERS[provider].models.map((model) => {
-            const selected = settings.models[provider] === model.id;
-            return (
-              <Pressable
-                key={model.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                onPress={() => switchAi({ models: { ...settings.models, [provider]: model.id } })}
-                style={[styles.box, styles.row, { backgroundColor: t.surface, borderColor: selected ? t.primary : t.border }]}
-              >
-                <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? t.primary : t.muted} />
-                <Text style={{ color: t.text, fontSize: 16, flex: 1 }}>
-                  {model.name}
-                  <Text style={{ color: t.muted }}> · {model.note}</Text>
-                </Text>
-              </Pressable>
-            );
-          })}
-        </Section>
-        <Section title="Аллергии и запреты" hint="Помощник учитывает это в каждом ответе, но всегда проверяйте состав на упаковке.">
-          <TextInput
-            multiline
-            value={settings.allergies}
-            onChangeText={(allergies) => update({ allergies })}
-            placeholder="Например: арахис, креветки"
-            placeholderTextColor={t.muted}
-            accessibilityLabel="Аллергии и запреты"
-            style={field}
-          />
-        </Section>
-        <Section title="Вкусы и кухня">
-          <TextInput
-            multiline
-            value={settings.preferences}
-            onChangeText={(preferences) => update({ preferences })}
-            placeholder="Например: без острого, есть духовка и мультиварка"
-            placeholderTextColor={t.muted}
-            accessibilityLabel="Вкусы и кухня"
-            style={field}
-          />
-        </Section>
-        <Section title="Обычно готовлю на">
-          <Stepper
-            value={settings.servings}
-            onChange={(servings) => update({ servings })}
-            label={plural(settings.servings, 'порцию', 'порции', 'порций')}
-          />
-        </Section>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: barSpace + 16 }}>
+        <ScreenTitle title="Профиль" />
+        <View style={{ paddingHorizontal: 16, gap: t.gap }}>
+          <Section title="Оформление">
+            <Segments
+              label="Стиль"
+              value={settings.look}
+              options={[
+                { value: 'ios', title: 'iOS' },
+                { value: 'nothing', title: 'Nothing' },
+              ]}
+              onChange={(look) => update({ look })}
+            />
+            <Segments
+              label="Тема"
+              value={settings.scheme}
+              options={[
+                { value: 'system', title: 'Как в системе' },
+                { value: 'light', title: 'Светлая' },
+                { value: 'dark', title: 'Тёмная' },
+              ]}
+              onChange={(scheme) => update({ scheme })}
+            />
+          </Section>
+          <Section title="Нейросеть">
+            <Segments
+              label="Нейросеть"
+              value={provider}
+              options={PROVIDER_IDS.map((id) => ({ value: id, title: PROVIDERS[id].name }))}
+              onChange={(id) => switchAi({ provider: id })}
+            />
+          </Section>
+          <ApiKey key={provider} provider={provider} />
+          <Section title="Модель">
+            <Group>
+              {PROVIDERS[provider].models.map((model) => {
+                const selected = settings.models[provider] === model.id;
+                return (
+                  <Pressable
+                    key={model.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    onPress={() => switchAi({ models: { ...settings.models, [provider]: model.id } })}
+                    style={[styles.row, { paddingHorizontal: 16, minHeight: 56 }]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Txt>{model.name}</Txt>
+                      <Txt kind="note" color={t.muted}>
+                        {model.note}
+                      </Txt>
+                    </View>
+                    {selected && (
+                      <Ionicons name="checkmark" size={22} color={t.look === 'ios' ? t.primary : t.accent} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </Group>
+          </Section>
+          <Section
+            title="Аллергии и запреты"
+            hint="Помощник учитывает это в каждом ответе, но всегда проверяйте состав на упаковке."
+          >
+            <TextInput
+              multiline
+              value={settings.allergies}
+              onChangeText={(allergies) => update({ allergies })}
+              placeholder="Например: арахис, креветки"
+              placeholderTextColor={t.muted}
+              accessibilityLabel="Аллергии и запреты"
+              style={field}
+            />
+          </Section>
+          <Section title="Вкусы и кухня">
+            <TextInput
+              multiline
+              value={settings.preferences}
+              onChangeText={(preferences) => update({ preferences })}
+              placeholder="Например: без острого, есть духовка и мультиварка"
+              placeholderTextColor={t.muted}
+              accessibilityLabel="Вкусы и кухня"
+              style={field}
+            />
+          </Section>
+          <Section title="Обычно готовлю на">
+            <Stepper
+              value={settings.servings}
+              onChange={(servings) => update({ servings })}
+              label={plural(settings.servings, 'порцию', 'порции', 'порций')}
+            />
+          </Section>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderRadius: 14, padding: 14, fontSize: 16 },
+  box: { borderRadius: 22, padding: 16, lineHeight: undefined },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   area: { minHeight: 76, textAlignVertical: 'top' },
 });

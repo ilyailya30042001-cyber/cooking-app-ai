@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { addMinute, cancelTimer, timeLeft, togglePause, type Timer } from '@/lib/kitchen';
+import { addMinute, cancelTimer, timeLeft, type Timer, togglePause } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 import { formatClock } from '@/lib/units';
 
-import { Button, IconButton } from './ui';
+import { Progress } from './dots';
+import { Button, IconButton, Txt } from './ui';
 
 /** Перерисовывает экран, пока идёт хотя бы один таймер. */
 export function useTick(active: boolean) {
@@ -23,33 +24,33 @@ export function TimerRow({ timer }: { timer: Timer }) {
   const done = left === 0;
   const paused = timer.pausedMs !== null;
   return (
-    <View style={[styles.row, { backgroundColor: t.surface, borderColor: done ? t.accent : t.border }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: t.muted, fontSize: 15 }} numberOfLines={1}>
-          {timer.label}
-          {paused ? ' · пауза' : ''}
-        </Text>
-        <Text style={[styles.clock, { color: done ? t.accent : t.text }]}>{done ? 'Готово!' : formatClock(left)}</Text>
-      </View>
-      <Button kind="soft" title="+1 мин" onPress={() => void addMinute(timer.id)} />
-      {!done && (
+    <View style={{ backgroundColor: t.surface, borderRadius: t.radius, padding: 16, gap: 10 }}>
+      <Txt kind="label" color={t.muted} numberOfLines={1}>
+        {timer.label}
+        {paused ? ' · пауза' : ''}
+      </Txt>
+      <View style={styles.row}>
+        <Txt kind="clock" numberOfLines={1} adjustsFontSizeToFit color={done ? t.accent : t.text} style={{ flex: 1 }}>
+          {done ? 'Готово' : formatClock(left)}
+        </Txt>
+        <Button kind="soft" title="+1 мин" onPress={() => void addMinute(timer.id)} />
+        {!done && (
+          <IconButton
+            icon={paused ? 'play' : 'pause'}
+            label={paused ? 'Продолжить' : 'Пауза'}
+            onPress={() => void togglePause(timer.id)}
+          />
+        )}
         <IconButton
-          icon={paused ? 'play' : 'pause'}
-          label={paused ? 'Продолжить' : 'Пауза'}
-          onPress={() => void togglePause(timer.id)}
+          icon={done ? 'checkmark' : 'close'}
+          label={done ? 'Убрать' : 'Отменить таймер'}
+          color={done ? t.primary : t.muted}
+          onPress={() => void cancelTimer(timer.id)}
         />
-      )}
-      <IconButton
-        icon={done ? 'checkmark' : 'close'}
-        label={done ? 'Убрать' : 'Отменить таймер'}
-        color={done ? t.primary : t.muted}
-        onPress={() => void cancelTimer(timer.id)}
-      />
+      </View>
+      {!!timer.totalMs && <Progress value={1 - left / timer.totalMs} color={t.accent} />}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 14, borderRadius: 16, borderWidth: 1 },
-  clock: { fontSize: 32, fontWeight: '700', fontVariant: ['tabular-nums'] },
-});
+const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 2 } });

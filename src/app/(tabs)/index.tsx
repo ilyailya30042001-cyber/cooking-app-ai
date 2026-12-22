@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,16 +10,19 @@ import {
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
+  type StyleProp,
   StyleSheet,
-  Text,
   TextInput,
   View,
+  type ViewStyle,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RecipeView } from '@/components/RecipeView';
 import { RichText } from '@/components/RichText';
-import { Button, confirm, IconButton, type IconName } from '@/components/ui';
+import { DotPot } from '@/components/dots';
+import { Glass } from '@/components/Glass';
+import { useBarSpace } from '@/components/TabBar';
+import { Button, confirm, Group, IconButton, type IconName, ScreenTitle, Txt, useKeyboardOpen } from '@/components/ui';
 import type { Activity, ChatMessage } from '@/lib/ai';
 import {
   imageData,
@@ -76,7 +79,9 @@ function ActionNote({ icon, text, href }: { icon: IconName; text: string; href: 
       style={[styles.note, { backgroundColor: t.tint }]}
     >
       <Ionicons name={icon} size={18} color={t.primary} />
-      <Text style={{ color: t.text, fontSize: 15, flexShrink: 1 }}>{text}</Text>
+      <Txt kind="note" style={{ flexShrink: 1 }}>
+        {text}
+      </Txt>
       <Ionicons name="chevron-forward" size={16} color={t.muted} />
     </Pressable>
   );
@@ -103,9 +108,9 @@ function Message({ message, failed }: { message: ChatMessage; failed: Set<string
         ))}
         {texts.map((b, i) => (
           <View key={i} style={[styles.bubble, { backgroundColor: t.primary }]}>
-            <Text selectable style={{ color: t.onPrimary, fontSize: 16, lineHeight: 22 }}>
+            <Txt selectable color={t.onPrimary}>
               {b.text}
-            </Text>
+            </Txt>
           </View>
         ))}
       </View>
@@ -132,9 +137,16 @@ function Message({ message, failed }: { message: ChatMessage; failed: Set<string
   );
 }
 
+function Composer({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const t = useTheme();
+  if (t.look === 'ios') return <Glass style={style}>{children}</Glass>;
+  return <View style={[style, { backgroundColor: t.surface }]}>{children}</View>;
+}
+
 export default function ChatScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const barSpace = useBarSpace();
+  const keyboard = useKeyboardOpen();
   const messages = messagesStore.use();
   const live = useLive();
   const [text, setText] = useState('');
@@ -192,18 +204,22 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.background }}>
-      <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
-        <Text style={[styles.brand, { color: t.text }]}>Cooking</Text>
+      <ScreenTitle title="Cooking">
         {messages.length > 0 && (
           <IconButton
             icon="create-outline"
             label="Новый чат"
             onPress={() =>
-              confirm('Начать новый чат?', 'Переписка удалится. Рецепты, покупки и таймеры останутся.', 'Начать', newChat)
+              confirm(
+                'Начать новый чат?',
+                'Переписка удалится. Рецепты, покупки и таймеры останутся.',
+                'Начать',
+                newChat,
+              )
             }
           />
         )}
-      </View>
+      </ScreenTitle>
 
       <ScrollView
         ref={scroll}
@@ -214,28 +230,34 @@ export default function ChatScreen() {
         onScroll={({ nativeEvent: e }) => {
           pinned.current = e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 80;
         }}
-        onContentSizeChange={() => pinned.current && scroll.current?.scrollToEnd({ animated: false })}
+        onContentSizeChange={() => messages.length > 0 && pinned.current && scroll.current?.scrollToEnd({ animated: false })}
       >
         {messages.length === 0 && (
-          <View style={{ gap: 10, paddingTop: 24 }}>
-            <Text style={[styles.hello, { color: t.text }]}>Что готовим сегодня?</Text>
-            <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23, marginBottom: 8 }}>
+          <View style={{ gap: 10 }}>
+            {t.look === 'nothing' && (
+              <View style={[styles.pot, { backgroundColor: t.surface, borderRadius: t.radius }]}>
+                <DotPot />
+              </View>
+            )}
+            <Txt kind="title" style={{ paddingHorizontal: 4, marginTop: 6 }}>
+              Что готовим сегодня?
+            </Txt>
+            <Txt color={t.muted} style={{ paddingHorizontal: 4, marginBottom: 6 }}>
               Спросите рецепт, пришлите фото холодильника или готового блюда.
-            </Text>
-            {IDEAS.map((idea) => (
-              <Pressable
-                key={idea.text}
-                accessibilityRole="button"
-                onPress={() => send(idea.text)}
-                style={({ pressed }) => [
-                  styles.idea,
-                  { backgroundColor: pressed ? t.tint : t.surface, borderColor: t.border },
-                ]}
-              >
-                <Ionicons name={idea.icon} size={22} color={t.primary} />
-                <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, flex: 1 }}>{idea.text}</Text>
-              </Pressable>
-            ))}
+            </Txt>
+            <Group>
+              {IDEAS.map((idea) => (
+                <Pressable
+                  key={idea.text}
+                  accessibilityRole="button"
+                  onPress={() => send(idea.text)}
+                  style={({ pressed }) => [styles.idea, pressed && { backgroundColor: t.tint }]}
+                >
+                  <Ionicons name={idea.icon} size={22} color={t.primary} />
+                  <Txt style={{ flex: 1 }}>{idea.text}</Txt>
+                </Pressable>
+              ))}
+            </Group>
           </View>
         )}
         {messages.map((message, index) => (
@@ -245,13 +267,15 @@ export default function ChatScreen() {
         {live.busy && live.activity !== 'writing' && (
           <View style={styles.status}>
             <ActivityIndicator color={t.primary} />
-            <Text style={{ color: t.muted, fontSize: 15 }}>{activityText(live.activity)}</Text>
+            <Txt kind="label" color={t.muted}>
+              {activityText(live.activity)}
+            </Txt>
           </View>
         )}
         {live.error && (
-          <Text accessibilityRole="alert" style={{ color: t.accent, fontSize: 15, lineHeight: 21 }}>
+          <Txt accessibilityRole="alert" color={t.accent}>
             {live.error}
-          </Text>
+          </Txt>
         )}
         {canRetry && (
           <View style={{ flexDirection: 'row' }}>
@@ -278,7 +302,7 @@ export default function ChatScreen() {
         </View>
       )}
 
-      <View style={[styles.composer, { backgroundColor: t.surface, borderColor: t.border }]}>
+      <Composer style={[styles.composer, { marginBottom: keyboard ? 8 : barSpace || 10 }]}>
         <IconButton
           icon="camera-outline"
           label="Сфотографировать"
@@ -297,7 +321,7 @@ export default function ChatScreen() {
           onChangeText={setText}
           placeholder="Спросите о еде"
           placeholderTextColor={t.muted}
-          style={[styles.input, { color: t.text }]}
+          style={[styles.input, t.font.body, { color: t.text, lineHeight: undefined }]}
         />
         {live.busy ? (
           <IconButton icon="stop" label="Остановить" color={t.onPrimary} background={t.primary} onPress={stopReply} />
@@ -311,25 +335,55 @@ export default function ChatScreen() {
             onPress={() => send(text)}
           />
         )}
-      </View>
+      </Composer>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 50 },
-  brand: { fontSize: 22, fontWeight: '700' },
   list: { padding: 16, gap: 16, flexGrow: 1 },
-  hello: { fontSize: 30, fontWeight: '700' },
-  idea: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  pot: { alignItems: 'center', paddingVertical: 28 },
+  idea: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14 },
   mine: { alignItems: 'flex-end', gap: 6 },
-  bubble: { maxWidth: '85%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
+  bubble: { maxWidth: '85%', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10 },
   photo: { width: 220, height: 220, borderRadius: 18 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingHorizontal: 14, minHeight: 44, borderRadius: 12 },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    minHeight: 44,
+    borderRadius: 22,
+  },
   status: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   previews: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
   preview: { width: 64, height: 64, borderRadius: 12 },
-  remove: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', margin: 10, marginTop: 4, padding: 4, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minWidth: 0, fontSize: 16, maxHeight: 130, minHeight: 44, paddingHorizontal: 6, paddingTop: 11, paddingBottom: 11 },
+  remove: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginHorizontal: 16,
+    marginTop: 4,
+    padding: 4,
+    borderRadius: 26,
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    maxHeight: 130,
+    minHeight: 44,
+    paddingHorizontal: 6,
+    paddingTop: 11,
+    paddingBottom: 11,
+  },
 });

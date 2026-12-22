@@ -8,6 +8,7 @@ vi.mock('@/lib/storage', () => ({
     remove: (k: string) => disk.delete(k),
   },
 }));
+vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('@/lib/notify', () => ({
   scheduleTimer: vi.fn(async () => 'n1'),
   cancelTimerNotification: vi.fn(async () => {}),
