@@ -3,14 +3,19 @@ name: Сборка iOS
 # Запуск вручную: минуты macOS быстро расходуют бесплатный лимит приватного репозитория.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Машина (если ARM долго в очереди, берите Intel)
+        type: choice
+        options: [macos-26-intel, macos-26]
 
 permissions:
   contents: read
 
 jobs:
   ipa:
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
