@@ -60,7 +60,7 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
 
   return (
     <View style={[{ gap: 8 }, card && { backgroundColor: t.surface, borderRadius: t.radius, padding: 16 }]}>
-      <CatChef title={recipe.title} />
+      <CatChef />
       <Txt kind="title" style={{ marginTop: 6 }}>
         {recipe.title}
       </Txt>

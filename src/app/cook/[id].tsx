@@ -47,7 +47,7 @@ export default function CookScreen() {
           <Txt kind="step">{step.text}</Txt>
         ) : (
           <>
-            <CatChef title={recipe.title} />
+            <CatChef />
             <Txt kind="title">Подготовьте продукты</Txt>
             <Group>
               {scaleIngredients(recipe.ingredients, recipe.servings, servings).map((i, index) => (

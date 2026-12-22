@@ -25,7 +25,7 @@ export default function RateScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14 }}
       >
-        <CatChef title={recipe.title} />
+        <CatChef />
         <Txt kind="title" style={{ textAlign: 'center' }}>
           Как получилось?
         </Txt>
