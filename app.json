@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Cooking",
+    "slug": "cooking",
+    "scheme": "cooking",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cooking.companion",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.cooking.companion",
+      "adaptiveIcon": {
+        "backgroundColor": "#1F6B45",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-sqlite",
+        {}
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Cooking использует камеру, чтобы вы могли показать помощнику блюдо или продукты.",
+          "photosPermission": "Cooking открывает фото, которые вы выбрали для помощника.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1F6B45",
+          "enableRemoteNotifications": false
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+name: Сборка iOS
+
+# Запуск вручную: минуты macOS быстро расходуют бесплатный лимит приватного репозитория.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+      - name: Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - run: pod install
+        working-directory: ios
+      - name: Сборка без подписи
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Cooking.xcworkspace -scheme Cooking -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1 || { grep -nE "error:|fatal|FAILED" xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
+      - name: Упаковка IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Cooking.app Payload/
+          test -f Payload/Cooking.app/main.jsbundle
+          zip -qry Cooking-unsigned.ipa Payload
+          ls -lh Cooking-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cooking-ios
+          path: Cooking-unsigned.ipa
+          retention-days: 14
