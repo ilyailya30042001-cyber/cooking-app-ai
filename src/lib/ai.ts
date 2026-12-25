@@ -5,6 +5,7 @@ import { anthropicProvider } from './providers/anthropic';
 import { type ProviderId, PROVIDERS } from './providers/catalog';
 import { compatibleProvider } from './providers/compatible';
 import { openaiProvider } from './providers/openai';
+import { yandexProvider } from './providers/yandex';
 import { ChatError, type ChatMessage, type Provider, type Reply, type StepOptions } from './providers/types';
 import { runTool } from './tools';
 
@@ -27,6 +28,8 @@ export function createProvider(id: ProviderId, apiKey: string, fetchImpl?: typeo
       });
     case 'deepseek':
       return compatibleProvider('https://api.deepseek.com', apiKey, fetchImpl);
+    case 'yandex':
+      return yandexProvider(apiKey, fetchImpl);
   }
 }
 
@@ -39,8 +42,7 @@ type TurnOptions = Omit<StepOptions, 'messages'> & {
 
 const isConnectionError = (error: unknown) =>
   error instanceof Anthropic.APIConnectionError || error instanceof OpenAI.APIConnectionError;
-const isApiError = (error: unknown) =>
-  error instanceof Anthropic.APIError || error instanceof OpenAI.APIError;
+const isApiError = (error: unknown) => error instanceof Anthropic.APIError || error instanceof OpenAI.APIError;
 
 /** Один ход помощника: ответ модели, выполнение инструментов на телефоне, продолжение. */
 export async function runTurn({ provider, history, onAppend, ...options }: TurnOptions): Promise<void> {

@@ -16,7 +16,7 @@ vi.mock('@/lib/notify', () => ({
 
 import { type ChatMessage, createProvider, describeError, runTurn } from '@/lib/ai';
 import { settingsStore, shoppingStore, timersStore } from '@/lib/kitchen';
-import type { ProviderId } from '@/lib/providers/catalog';
+import { joinKey, type ProviderId } from '@/lib/providers/catalog';
 import { fillNulls, simplifySchema } from '@/lib/providers/convert';
 import { kitchenState, runTool, toolDefinitions } from '@/lib/tools';
 
@@ -226,6 +226,27 @@ test('закончившиеся деньги отличаются от лими
   expect(await fail(reply(429, 'insufficient_quota'), 'openai')).toContain('закончились деньги');
   expect(await fail(reply(402, ''), 'deepseek')).toContain('закончились деньги');
   expect(await fail(reply(429, 'rate_limit'), 'openai')).toContain('Слишком много');
+});
+
+test('Алиса: каталог и ключ попадают в запрос', async () => {
+  const sent: { url: string; headers: Headers; body: any }[] = [];
+  const replies = [
+    () => new Response(events([chunk({ content: 'Привет' }, 'stop')]), { headers: { 'content-type': 'text/event-stream' } }),
+    () => Response.json({ error: { message: 'folder' } }, { status: 403 }),
+  ];
+  const provider = createProvider('yandex', joinKey(' b1gfolder ', 'AQVNkey\n'), (async (url: string, init: RequestInit) => {
+    sent.push({ url: String(url), headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
+    return replies.shift()!();
+  }) as typeof fetch);
+  await provider.step({
+    model: 'aliceai-llm-flash', messages: [{ role: 'user', content: 'Привет' }],
+    signal: new AbortController().signal, onText: () => {}, onActivity: () => {},
+  });
+  expect(sent[0].url).toBe('https://ai.api.cloud.yandex.net/v1/chat/completions');
+  expect(sent[0].headers.get('authorization')).toBe('Api-Key AQVNkey');
+  expect(sent[0].headers.get('openai-project')).toBe('b1gfolder');
+  expect(sent[0].body.model).toBe('gpt://b1gfolder/aliceai-llm-flash');
+  expect(await provider.check().catch(describeError)).toContain('идентификатор каталога');
 });
 
 test('перегруженный Gemini заменяется другой моделью', async () => {

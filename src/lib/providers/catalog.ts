@@ -1,12 +1,18 @@
-export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'deepseek';
+export type ProviderId = 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'yandex';
 
 export type ModelInfo = { id: string; name: string; note: string; vision?: false };
 
 export type ProviderInfo = {
   name: string;
+  /** Название в родительном падеже, если оно склоняется. */
+  nameOf?: string;
   company: string;
   keyUrl: string;
   keyPlaceholder: string;
+  /** Своя подсказка под полем ключа. */
+  keyHint?: string;
+  /** Нужен ещё идентификатор каталога: он хранится вместе с ключом, см. joinKey. */
+  folder?: true;
   /** Первая модель выбрана по умолчанию. */
   models: ModelInfo[];
 };
@@ -54,7 +60,28 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', note: 'без фото', vision: false },
     ],
   },
+  yandex: {
+    name: 'Алиса',
+    nameOf: 'Алисы',
+    company: 'Яндекс',
+    keyUrl: 'https://aistudio.yandex.ru/',
+    keyPlaceholder: 'Секретный ключ, AQVN…',
+    keyHint:
+      'Нужен аккаунт Yandex Cloud с оплатой: обычная Алиса и подписка на неё не подойдут. В Yandex AI Studio создайте API-ключ и скопируйте секретный ключ. Идентификатор каталога написан рядом с названием каталога в консоли.',
+    folder: true,
+    models: [
+      { id: 'aliceai-llm-flash', name: 'Alice AI Flash', note: 'быстрая и дешёвая, без фото', vision: false },
+      { id: 'aliceai-llm', name: 'Alice AI', note: 'старшая, дороже, без фото', vision: false },
+    ],
+  },
 };
+
+/** Каталог и ключ Яндекса лежат в защищённом хранилище одной строкой. */
+export const joinKey = (folder: string, key: string) => `${folder.trim()}:${key.trim()}`;
+export function splitKey(stored: string) {
+  const at = stored.indexOf(':');
+  return { folder: stored.slice(0, Math.max(0, at)), key: stored.slice(at + 1) };
+}
 
 export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[];
 

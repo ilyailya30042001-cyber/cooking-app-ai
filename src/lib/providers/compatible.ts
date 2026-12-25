@@ -47,6 +47,12 @@ type Options = {
   fallbacks?: string[];
   /** Сколько ждать следующую часть ответа: перегруженный Gemini может молчать минутами. */
   silenceMs?: number;
+  maxTokens?: number;
+  headers?: Record<string, string>;
+  /** Полное имя модели для запроса, если оно отличается от имени в каталоге. */
+  modelName?: (id: string) => string;
+  /** Своя проверка ключа вместо запроса списка моделей. */
+  check?: (client: OpenAI) => Promise<void>;
 };
 
 const LAST_SILENCE_MS = 90_000;
@@ -60,14 +66,20 @@ function worthSwitching(error: unknown): boolean {
   return error.status === undefined || [404, 408, 429].includes(error.status) || error.status >= 500;
 }
 
-/** Gemini и DeepSeek: оба поддерживают Chat Completions в формате OpenAI. */
+/** Gemini, DeepSeek и Алиса: все поддерживают Chat Completions в формате OpenAI. */
 export function compatibleProvider(
   baseURL: string,
   apiKey: string,
   fetchImpl?: typeof fetch,
-  { effort, fallbacks = [], silenceMs }: Options = {},
+  { effort, fallbacks = [], silenceMs, maxTokens = 16_000, headers, modelName = (id) => id, check }: Options = {},
 ): Provider {
-  const client = new OpenAI({ apiKey, baseURL, fetch: fetchImpl, dangerouslyAllowBrowser: true });
+  const client = new OpenAI({
+    apiKey,
+    baseURL,
+    fetch: fetchImpl,
+    defaultHeaders: headers,
+    dangerouslyAllowBrowser: true,
+  });
 
   async function attempt(options: StepOptions, model: string, last: boolean): Promise<Reply> {
     const { signal } = options;
@@ -109,11 +121,11 @@ export function compatibleProvider(
 
     const stream = await client.chat.completions.create(
       {
-        model,
+        model: modelName(model),
         messages: [{ role: 'system', content: system }, ...messages.flatMap(toParams)],
         tools: tools.map(toTool),
         ...(effort && { reasoning_effort: effort }),
-        max_tokens: 16_000,
+        max_tokens: maxTokens,
         stream: true,
       },
       // Пока есть запасная модель, переключиться быстрее, чем повторять.
@@ -181,7 +193,7 @@ export function compatibleProvider(
 
   return {
     async check() {
-      await client.models.list();
+      await (check ? check(client) : client.models.list());
     },
     async step(options) {
       const all = [options.model, ...fallbacks.filter((id) => id !== options.model)];

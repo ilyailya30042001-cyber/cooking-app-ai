@@ -70,6 +70,8 @@ if (legacy.model) {
   const { model, ...rest } = legacy;
   settingsStore.set({ ...rest, models: { ...rest.models, anthropic: model } });
 }
+// У добавленных позже нейросетей в старых настройках нет модели.
+settingsStore.set((s) => ({ ...s, models: { ...DEFAULT_MODELS, ...s.models } }));
 // До 1.3 по умолчанию стояли старшие модели Gemini, а они отвечают минутами из-за перегрузки.
 if (!settingsStore.get().fastGemini) {
   settingsStore.set((s) => ({ ...s, fastGemini: true, models: { ...s.models, gemini: DEFAULT_MODELS.gemini } }));

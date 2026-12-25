@@ -8,7 +8,7 @@ import { Button, confirm, Group, ScreenTitle, Segments, Stepper, Txt } from '@/c
 import { createProvider, describeError } from '@/lib/ai';
 import { hasReplies, newChat, streamingFetch } from '@/lib/chat';
 import { type Settings, settingsStore } from '@/lib/kitchen';
-import { PROVIDER_IDS, type ProviderId, PROVIDERS } from '@/lib/providers/catalog';
+import { joinKey, PROVIDER_IDS, type ProviderId, PROVIDERS } from '@/lib/providers/catalog';
 import { makeColors, type PaletteId, PALETTES } from '@/lib/palette';
 import { deleteApiKey, loadApiKey, saveApiKey } from '@/lib/secret';
 import { useTheme } from '@/lib/theme';
@@ -75,6 +75,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
   const info = PROVIDERS[provider];
   const [stored, setStored] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [folder, setFolder] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +84,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
   }, [provider]);
 
   const save = async () => {
-    const key = draft.trim();
+    const key = info.folder ? joinKey(folder, draft) : draft.trim();
     setBusy(true);
     setError(null);
     try {
@@ -101,7 +102,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
   if (stored) {
     return (
       <Section
-        title={`Ключ ${info.name}`}
+        title={`Ключ ${info.nameOf ?? info.name}`}
         hint={`Хранится в защищённом хранилище телефона и отправляется только в ${info.company}.`}
       >
         <View style={[styles.box, styles.row, { backgroundColor: t.surface }]}>
@@ -122,8 +123,11 @@ function ApiKey({ provider }: { provider: ProviderId }) {
   }
   return (
     <Section
-      title={`Ключ ${info.name}`}
-      hint={`Ключ создаётся на сайте ${info.company}. Запросы оплачиваются с баланса этого аккаунта; подписка на чат ключ не заменяет.`}
+      title={`Ключ ${info.nameOf ?? info.name}`}
+      hint={
+        info.keyHint ??
+        `Ключ создаётся на сайте ${info.company}. Запросы оплачиваются с баланса этого аккаунта; подписка на чат ключ не заменяет.`
+      }
     >
       <TextInput
         value={draft}
@@ -133,9 +137,21 @@ function ApiKey({ provider }: { provider: ProviderId }) {
         autoCorrect={false}
         placeholder={info.keyPlaceholder}
         placeholderTextColor={t.muted}
-        accessibilityLabel={`Ключ ${info.name}`}
+        accessibilityLabel={`Ключ ${info.nameOf ?? info.name}`}
         style={[t.font.body, styles.box, { backgroundColor: t.surface, color: t.text }]}
       />
+      {info.folder && (
+        <TextInput
+          value={folder}
+          onChangeText={setFolder}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="Идентификатор каталога, b1g…"
+          placeholderTextColor={t.muted}
+          accessibilityLabel="Идентификатор каталога"
+          style={[t.font.body, styles.box, { backgroundColor: t.surface, color: t.text }]}
+        />
+      )}
       {error && (
         <Txt accessibilityRole="alert" color={t.accent}>
           {error}
@@ -145,7 +161,7 @@ function ApiKey({ provider }: { provider: ProviderId }) {
         <Button
           grow
           title={busy ? 'Проверяю…' : 'Сохранить'}
-          disabled={busy || !draft.trim()}
+          disabled={busy || !draft.trim() || (info.folder && !folder.trim())}
           onPress={() => void save()}
         />
         <Button grow kind="soft" title="Получить ключ" onPress={() => void Linking.openURL(info.keyUrl)} />
@@ -208,12 +224,15 @@ export default function SettingsScreen() {
             <ScenePicker />
           </Section>
           <Section title="Нейросеть">
-            <Segments
-              label="Нейросеть"
-              value={provider}
-              options={PROVIDER_IDS.map((id) => ({ value: id, title: PROVIDERS[id].name }))}
-              onChange={(id) => switchAi({ provider: id })}
-            />
+            {[PROVIDER_IDS.slice(0, 3), PROVIDER_IDS.slice(3)].map((row) => (
+              <Segments
+                key={row[0]}
+                label="Нейросеть"
+                value={provider}
+                options={row.map((id) => ({ value: id, title: PROVIDERS[id].name }))}
+                onChange={(id) => switchAi({ provider: id })}
+              />
+            ))}
           </Section>
           <ApiKey key={provider} provider={provider} />
           <Section title="Модель">

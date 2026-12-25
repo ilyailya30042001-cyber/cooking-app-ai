@@ -1,7 +1,7 @@
 /** Цветовые палитры для стилей iOS и Android. У Nothing палитра своя. */
 export const PALETTES = [
   { id: 'mono', title: 'Чёрно-бело-красная', hue: 0, chroma: 0 },
-  { id: 'pink', title: 'Розовая', hue: 358, chroma: 0.19 },
+  { id: 'pink', title: 'Розовая', hue: 5, chroma: 0.105 },
   { id: 'purple', title: 'Фиолетовая', hue: 300, chroma: 0.2 },
   { id: 'green', title: 'Зелёная', hue: 150, chroma: 0.15 },
   { id: 'yellow', title: 'Жёлтая', hue: 92, chroma: 0.17 },
@@ -83,19 +83,22 @@ const RED = 27;
 export function makeColors(look: 'ios' | 'android', id: PaletteId, dark: boolean): Colors {
   const { hue, chroma } = PALETTES.find((p) => p.id === id) ?? PALETTES[3];
   const mono = id === 'mono';
+  // Пудровый розовый: фон и плитки бледнее, чем у других палитр, а красный мягче.
+  const pink = id === 'pink';
+  const soft = pink ? 0.65 : 1;
   const android = look === 'android';
   /** Серые тона с примесью цвета палитры: в Android её заметно больше. */
-  const gray = (l: number, share: number) => oklch(l, mono ? 0 : share * (android ? 1 : 0.35), hue);
-  const accent = dark ? oklch(0.74, 0.16, RED) : oklch(0.52, 0.2, RED);
+  const gray = (l: number, share: number) => oklch(l, mono ? 0 : share * (android ? soft : 0.35), hue);
+  const accent = dark ? oklch(0.74, pink ? 0.12 : 0.16, RED) : oklch(0.52, pink ? 0.15 : 0.2, RED);
   const onAccent = dark ? '#1A0000' : '#FFFFFF';
 
-  const bright = id === 'yellow' ? 0.86 : id === 'orange' ? 0.76 : 0.52;
+  const bright = id === 'yellow' ? 0.86 : id === 'orange' ? 0.76 : pink ? 0.79 : 0.52;
   const primary = mono
     ? dark
       ? '#FFFFFF'
       : '#111111'
     : dark
-      ? oklch(android ? 0.83 : 0.78, android ? 0.11 : chroma, hue)
+      ? oklch(android ? 0.83 : 0.78, android ? Math.min(chroma, 0.11) * (pink ? 0.8 : 1) : chroma, hue)
       : oklch(bright, chroma, hue);
   const onPrimary = contrast(primary, '#FFFFFF') >= 4.5 ? '#FFFFFF' : mono ? '#111111' : oklch(0.22, 0.05, hue);
   const ink = mono ? accent : dark ? primary : oklch(0.47, Math.min(chroma, 0.16), id === 'yellow' ? 75 : hue);
@@ -129,7 +132,13 @@ export function makeColors(look: 'ios' | 'android', id: PaletteId, dark: boolean
           bar: gray(0.925, 0.028),
         };
   }
-  const tint = mono ? (dark ? '#2C2C2E' : '#ECECEE') : dark ? oklch(0.29, 0.06, hue) : oklch(0.94, 0.045, hue);
+  const tint = mono
+    ? dark
+      ? '#2C2C2E'
+      : '#ECECEE'
+    : dark
+      ? oklch(0.29, 0.06 * soft, hue)
+      : oklch(0.94, 0.045 * soft, hue);
   return dark
     ? {
         ...shared,
