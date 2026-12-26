@@ -107,3 +107,10 @@ test.each(themes)('палитра читается: %s, %s, тёмная %s', (l
   for (const [name, [a, b]] of Object.entries(pairs))
     expect(contrast(a, b), `${name} ${a} ${b}`).toBeGreaterThanOrEqual(4.5);
 });
+
+test('розовая палитра: точные цвета кнопок и плиток', () => {
+  for (const look of ['ios', 'android'] as const) {
+    expect(makeColors(look, 'pink', false)).toMatchObject({ primary: '#FF91A4', tint: '#F4C2C2' });
+    expect(makeColors(look, 'pink', true)).toMatchObject({ primary: '#FF91A4', ink: '#F4C2C2' });
+  }
+});
