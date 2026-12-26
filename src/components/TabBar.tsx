@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shoppingStore, timersStore } from '@/lib/kitchen';
 import { useTheme } from '@/lib/theme';
 
+import { Press } from './Press';
 import { Glass } from './Glass';
 import { type IconName, useKeyboardOpen } from './ui';
 
@@ -48,9 +49,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
     const color = ios && focused ? t.ink : focused ? t.text : t.muted;
     const [active, idle] = ICONS[route.name];
     return (
-      <Pressable
+      <Press
         key={route.key}
         accessibilityRole="tab"
+        haptic="select"
         accessibilityState={{ selected: focused }}
         accessibilityLabel={badge ? `${title}, ${badge}` : title}
         onPress={() => {
@@ -81,7 +83,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
         ) : (
           <View style={[styles.dot, { backgroundColor: focused ? t.accent : 'transparent' }]} />
         )}
-      </Pressable>
+      </Press>
     );
   });
 

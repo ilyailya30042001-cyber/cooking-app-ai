@@ -44,6 +44,8 @@ export type Settings = {
   /** Выбранная модель для каждой нейросети. */
   models: Record<ProviderId, string>;
   servings: number;
+  motion: boolean;
+  haptics: boolean;
   /** Картинка над рецептами: готовая (pixel, cozy, palette) или id своей. */
   scene: string;
   scenes: MyScene[];
@@ -58,6 +60,8 @@ export const settingsStore = createStore<Settings>('settings', {
   provider: 'anthropic',
   models: DEFAULT_MODELS,
   servings: 2,
+  motion: true,
+  haptics: true,
   scene: 'pixel',
   scenes: [],
   allergies: '',

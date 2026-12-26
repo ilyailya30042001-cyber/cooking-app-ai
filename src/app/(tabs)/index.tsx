@@ -8,7 +8,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   type StyleProp,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Press } from '@/components/Press';
 import { RecipeView } from '@/components/RecipeView';
 import { RichText } from '@/components/RichText';
 import { DotPot } from '@/components/dots';
@@ -78,7 +78,7 @@ async function preparePhoto(asset: ImagePicker.ImagePickerAsset): Promise<string
 function ActionNote({ icon, text, href }: { icon: IconName; text: string; href: '/shopping' | '/timers' }) {
   const t = useTheme();
   return (
-    <Pressable
+    <Press
       accessibilityRole="link"
       onPress={() => router.navigate(href)}
       style={[styles.note, { backgroundColor: t.tint }]}
@@ -88,7 +88,7 @@ function ActionNote({ icon, text, href }: { icon: IconName; text: string; href: 
         {text}
       </Txt>
       <Ionicons name="chevron-forward" size={16} color={t.muted} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -257,7 +257,7 @@ export default function ChatScreen() {
             </Txt>
             <Group>
               {IDEAS.map((idea) => (
-                <Pressable
+                <Press
                   key={idea.text}
                   accessibilityRole="button"
                   onPress={() => send(idea.text)}
@@ -265,7 +265,7 @@ export default function ChatScreen() {
                 >
                   <Ionicons name={idea.icon} size={22} color={t.ink} />
                   <Txt style={{ flex: 1 }}>{idea.text}</Txt>
-                </Pressable>
+                </Press>
               ))}
             </Group>
           </View>
@@ -297,7 +297,7 @@ export default function ChatScreen() {
       {photos.length > 0 && (
         <View style={styles.previews}>
           {photos.map((data, index) => (
-            <Pressable
+            <Press
               key={index}
               accessibilityRole="button"
               accessibilityLabel="Убрать фото"
@@ -307,7 +307,7 @@ export default function ChatScreen() {
               <View style={[styles.remove, { backgroundColor: t.text }]}>
                 <Ionicons name="close" size={14} color={t.background} />
               </View>
-            </Pressable>
+            </Press>
           ))}
         </View>
       )}

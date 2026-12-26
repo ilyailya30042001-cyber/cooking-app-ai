@@ -60,6 +60,7 @@ export default function RateScreen() {
         <Button
           title="Сохранить оценку"
           disabled={!score}
+          haptic="success"
           onPress={() => {
             rateCook(recipe.title, score, note);
             router.back();

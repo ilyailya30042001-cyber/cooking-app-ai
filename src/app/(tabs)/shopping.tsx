@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 
+import { Press } from '@/components/Press';
 import { useBarSpace } from '@/components/TabBar';
 import { Button, confirm, Empty, Group, IconButton, ScreenTitle, Txt, useKeyboardOpen } from '@/components/ui';
 import { addToShopping, removeBought, shoppingStore } from '@/lib/kitchen';
@@ -51,8 +52,9 @@ export default function ShoppingScreen() {
           <Group style={{ marginHorizontal: 16 }}>
             {sorted.map((item) => (
               <View key={item.id} style={styles.item}>
-                <Pressable
+                <Press
                   accessibilityRole="checkbox"
+                  haptic="select"
                   accessibilityState={{ checked: item.checked }}
                   style={styles.check}
                   onPress={() =>
@@ -73,7 +75,7 @@ export default function ShoppingScreen() {
                   <Txt kind="note" color={t.muted}>
                     {amount(item)}
                   </Txt>
-                </Pressable>
+                </Press>
                 <IconButton
                   icon="close"
                   label={`Удалить: ${item.name}`}

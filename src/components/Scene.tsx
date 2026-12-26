@@ -26,16 +26,14 @@ export function SceneImage({ id, ratio }: { id: string; ratio?: number }) {
   const aspectRatio = ratio ?? (own ? Math.min(2.4, Math.max(1, own.ratio)) : WIDE);
   return (
     <View style={{ width: '100%', aspectRatio }}>
-      {moving !== null && (
-        <Image
-          key={`${id}-${moving}`}
-          source={source}
-          autoplay={moving}
-          contentFit="cover"
-          style={{ flex: 1 }}
-          onError={() => own && setBroken(own.id)}
-        />
-      )}
+      <Image
+        key={`${id}-${moving}`}
+        source={source}
+        autoplay={moving}
+        contentFit="cover"
+        style={{ flex: 1 }}
+        onError={() => own && setBroken(own.id)}
+      />
     </View>
   );
 }

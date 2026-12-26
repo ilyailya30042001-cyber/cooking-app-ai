@@ -4,7 +4,6 @@ import {
   Alert,
   Keyboard,
   Platform,
-  Pressable,
   type StyleProp,
   StyleSheet,
   Text,
@@ -15,9 +14,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Feel } from '@/lib/haptics';
 import { type TextKind, useTheme } from '@/lib/theme';
 
 import { DotPot } from './dots';
+import { Press } from './Press';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -91,14 +92,16 @@ export function Button(props: {
   kind?: 'primary' | 'soft';
   disabled?: boolean;
   grow?: boolean;
+  haptic?: Feel;
 }) {
   const t = useTheme();
   const primary = props.kind !== 'soft';
   const color = primary ? t.onPrimary : t.ink;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       disabled={props.disabled}
+      haptic={props.haptic}
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.button,
@@ -110,7 +113,7 @@ export function Button(props: {
       <Txt kind="button" color={color}>
         {props.title}
       </Txt>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -124,7 +127,7 @@ export function IconButton(props: {
 }) {
   const t = useTheme();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={props.label}
       disabled={props.disabled}
@@ -135,7 +138,7 @@ export function IconButton(props: {
       ]}
     >
       <Ionicons name={props.icon} size={23} color={props.color ?? t.ink} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -181,9 +184,10 @@ export function Segments<T extends string>(props: {
       {props.options.map(({ value, title }) => {
         const selected = value === props.value;
         return (
-          <Pressable
+          <Press
             key={value}
             accessibilityRole="radio"
+            haptic="select"
             accessibilityState={{ checked: selected }}
             onPress={() => props.onChange(value)}
             style={[
@@ -201,7 +205,7 @@ export function Segments<T extends string>(props: {
             >
               {title}
             </Txt>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -224,16 +228,17 @@ export function Stars({
     const star = <Ionicons name={icon} size={size} color={value >= n - 0.75 ? t.accent : t.muted} />;
     if (!onChange) return <Fragment key={n}>{star}</Fragment>;
     return (
-      <Pressable
+      <Press
         key={n}
         accessibilityRole="radio"
+        haptic="select"
         accessibilityState={{ checked: value === n }}
         accessibilityLabel={`${n} из 5`}
         onPress={() => onChange(n)}
         style={{ padding: 6 }}
       >
         {star}
-      </Pressable>
+      </Press>
     );
   });
   return (

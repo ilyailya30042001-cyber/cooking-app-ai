@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { settingsStore } from '@/lib/kitchen';
 import { addScene, BUILT_IN, removeScene, SceneError, selectScene } from '@/lib/scenes';
 import { useTheme } from '@/lib/theme';
 
+import { Press } from './Press';
 import { SceneImage } from './Scene';
 import { Button, confirm, Txt } from './ui';
 
@@ -35,9 +36,10 @@ export function ScenePicker() {
         {[...BUILT_IN, ...mine].map(({ id, title }) => {
           const selected = id === scene;
           return (
-            <Pressable
+            <Press
               key={id}
               accessibilityRole="radio"
+              haptic="select"
               accessibilityState={{ checked: selected }}
               accessibilityLabel={title}
               onPress={() => selectScene(id)}
@@ -53,7 +55,7 @@ export function ScenePicker() {
               <Txt kind="note" color={selected ? t.text : t.muted} style={{ textAlign: 'center' }}>
                 {title}
               </Txt>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

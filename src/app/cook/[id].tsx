@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TimerRow, useTick } from '@/components/TimerRow';
 import { Scene } from '@/components/Scene';
+import { Appear } from '@/components/Press';
 import { Progress } from '@/components/dots';
 import { Button, Empty, Group, Txt } from '@/components/ui';
 import { progressStore, recipesStore, startTimer, timersStore, toggleStep } from '@/lib/kitchen';
@@ -40,25 +41,30 @@ export default function CookScreen() {
         <Progress value={(page + 1) / (recipe.steps.length + 1)} color={t.look === 'nothing' ? t.text : t.primary} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Txt kind="label" color={t.muted}>
-          {step ? `Шаг ${page} из ${recipe.steps.length}` : recipe.title}
-        </Txt>
-        {step ? (
-          <Txt kind="step">{step.text}</Txt>
-        ) : (
-          <>
-            <Scene />
-            <Txt kind="title">Подготовьте продукты</Txt>
-            <Group>
-              {scaleIngredients(recipe.ingredients, recipe.servings, servings).map((i, index) => (
-                <View key={index} style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
-                  <Txt style={{ flex: 1 }}>{i.name}</Txt>
-                  <Txt style={t.bold}>{formatAmount(i.amount, i.unit)}</Txt>
-                </View>
-              ))}
-            </Group>
-          </>
-        )}
+        <Appear key={page} style={{ gap: 16 }}>
+          <Txt kind="label" color={t.muted}>
+            {step ? `Шаг ${page} из ${recipe.steps.length}` : recipe.title}
+          </Txt>
+          {step ? (
+            <Txt kind="step">{step.text}</Txt>
+          ) : (
+            <>
+              <Scene />
+              <Txt kind="title">Подготовьте продукты</Txt>
+              <Group>
+                {scaleIngredients(recipe.ingredients, recipe.servings, servings).map((i, index) => (
+                  <View
+                    key={index}
+                    style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}
+                  >
+                    <Txt style={{ flex: 1 }}>{i.name}</Txt>
+                    <Txt style={t.bold}>{formatAmount(i.amount, i.unit)}</Txt>
+                  </View>
+                ))}
+              </Group>
+            </>
+          )}
+        </Appear>
         {step?.timer_minutes != null && step.timer_minutes > 0 && (
           <Button
             kind="soft"
@@ -76,6 +82,7 @@ export default function CookScreen() {
         <Button
           grow
           title={last ? 'Блюдо готово' : page === 0 ? 'Начать' : 'Дальше'}
+          haptic={last ? 'success' : 'tap'}
           onPress={() => {
             if (step) toggleStep(recipe, page - 1, true);
             if (last) router.replace({ pathname: '/rate/[id]', params: { id: recipe.id } });

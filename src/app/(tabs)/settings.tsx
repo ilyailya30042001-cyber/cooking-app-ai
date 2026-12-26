@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { Press } from '@/components/Press';
 import { ScenePicker } from '@/components/ScenePicker';
 import { useBarSpace } from '@/components/TabBar';
 import { Button, confirm, Group, ScreenTitle, Segments, Stepper, Txt } from '@/components/ui';
@@ -47,9 +48,10 @@ function PalettePicker({ value, onChange }: { value: PaletteId; onChange: (id: P
           const c = makeColors(look, id, t.dark);
           const selected = id === value;
           return (
-            <Pressable
+            <Press
               key={id}
               accessibilityRole="radio"
+              haptic="select"
               accessibilityState={{ checked: selected }}
               accessibilityLabel={title}
               onPress={() => onChange(id)}
@@ -62,7 +64,7 @@ function PalettePicker({ value, onChange }: { value: PaletteId; onChange: (id: P
                   <View style={{ flex: 1, backgroundColor: id === 'mono' ? c.accent : c.ink }} />
                 </View>
               </View>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -170,6 +172,11 @@ function ApiKey({ provider }: { provider: ProviderId }) {
   );
 }
 
+const ON_OFF: { value: 'on' | 'off'; title: string }[] = [
+  { value: 'on', title: 'Вкл' },
+  { value: 'off', title: 'Выкл' },
+];
+
 export default function SettingsScreen() {
   const t = useTheme();
   const barSpace = useBarSpace();
@@ -223,6 +230,28 @@ export default function SettingsScreen() {
           >
             <ScenePicker />
           </Section>
+          <Section
+            title="Анимации"
+            hint="Котик, переходы между экранами и кнопки. Работают, даже если в телефоне анимации отключены."
+          >
+            <Segments
+              label="Анимации"
+              value={settings.motion ? 'on' : 'off'}
+              options={ON_OFF}
+              onChange={(value) => update({ motion: value === 'on' })}
+            />
+          </Section>
+          <Section
+            title="Виброотклик"
+            hint="Если вибрации нет, проверьте в телефоне режим энергосбережения и вибрацию при касании: там она отключается для всех приложений."
+          >
+            <Segments
+              label="Виброотклик"
+              value={settings.haptics ? 'on' : 'off'}
+              options={ON_OFF}
+              onChange={(value) => update({ haptics: value === 'on' })}
+            />
+          </Section>
           <Section title="Нейросеть">
             {[PROVIDER_IDS.slice(0, 3), PROVIDER_IDS.slice(3)].map((row) => (
               <Segments
@@ -240,9 +269,10 @@ export default function SettingsScreen() {
               {PROVIDERS[provider].models.map((model) => {
                 const selected = settings.models[provider] === model.id;
                 return (
-                  <Pressable
+                  <Press
                     key={model.id}
                     accessibilityRole="radio"
+                    haptic="select"
                     accessibilityState={{ checked: selected }}
                     onPress={() => switchAi({ models: { ...settings.models, [provider]: model.id } })}
                     style={[styles.row, { paddingHorizontal: 16, minHeight: 56 }]}
@@ -256,7 +286,7 @@ export default function SettingsScreen() {
                     {selected && (
                       <Ionicons name="checkmark" size={22} color={t.look === 'nothing' ? t.accent : t.ink} />
                     )}
-                  </Pressable>
+                  </Press>
                 );
               })}
             </Group>

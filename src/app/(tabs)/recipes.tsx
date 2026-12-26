@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { Press } from '@/components/Press';
 import { recipeMeta } from '@/components/RecipeView';
 import { useBarSpace } from '@/components/TabBar';
 import { Button, confirm, Empty, Group, IconButton, ScreenTitle, Segments, Stars, Txt } from '@/components/ui';
@@ -133,7 +134,7 @@ function RecipeList() {
           </Txt>
           <Group>
             {options.map((option, index) => (
-              <Pressable
+              <Press
                 key={index}
                 accessibilityRole="button"
                 accessibilityLabel={`Загрузить рецепт: ${option.title}`}
@@ -148,7 +149,7 @@ function RecipeList() {
                   </Txt>
                 </View>
                 <Ionicons name="download-outline" size={22} color={t.ink} />
-              </Pressable>
+              </Press>
             ))}
           </Group>
         </>
@@ -161,7 +162,7 @@ function RecipeList() {
           </Txt>
           <Group>
             {shown.map((item) => (
-              <Pressable
+              <Press
                 key={item.id}
                 accessibilityRole="link"
                 onPress={() => openRecipe(item.id)}
@@ -175,7 +176,7 @@ function RecipeList() {
                   {ranks.has(item.title) && <Stars value={ranks.get(item.title)!} size={15} />}
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={t.muted} />
-              </Pressable>
+              </Press>
             ))}
           </Group>
         </>
@@ -214,7 +215,7 @@ function Rating() {
         {rankRecipes(cooks).map((item, index) => {
           const recipe = recipes.find((r) => r.title === item.title);
           return (
-            <Pressable
+            <Press
               key={item.title}
               accessibilityRole={recipe ? 'link' : undefined}
               disabled={!recipe}
@@ -232,7 +233,7 @@ function Rating() {
                 </Txt>
               </View>
               <Txt kind="title">{item.average.toFixed(1).replace('.', ',')}</Txt>
-            </Pressable>
+            </Press>
           );
         })}
       </Group>

@@ -5,15 +5,17 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { timersStore } from '@/lib/kitchen';
+import { settingsStore, timersStore } from '@/lib/kitchen';
+import { useMotion } from '@/lib/motion';
 import { setupNotifications } from '@/lib/notify';
 import { useSystemScheme, useTheme } from '@/lib/theme';
 
 /** Вибрация в момент, когда таймер заканчивается при открытом приложении. */
 function useTimerHaptics() {
   const timers = timersStore.use();
+  const { haptics } = settingsStore.use();
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web' || !haptics) return;
     const pending = timers
       .filter((t) => t.pausedMs === null && t.endsAt > Date.now())
       .map((t) =>
@@ -23,11 +25,12 @@ function useTimerHaptics() {
         ),
       );
     return () => pending.forEach(clearTimeout);
-  }, [timers]);
+  }, [timers, haptics]);
 }
 
 export default function RootLayout() {
   const t = useTheme();
+  const moving = useMotion();
   useSystemScheme();
   useTimerHaptics();
   const [loaded, fontError] = useFonts({
@@ -46,6 +49,7 @@ export default function RootLayout() {
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
+          animation: !moving ? 'none' : Platform.OS === 'ios' ? 'default' : 'slide_from_right',
           headerStyle: { backgroundColor: t.background },
           headerTintColor: t.look === 'nothing' ? t.text : t.ink,
           headerTitleStyle: { color: t.text, ...(t.look === 'nothing' && { fontFamily: 'CookingDots', fontSize: 26 }) },

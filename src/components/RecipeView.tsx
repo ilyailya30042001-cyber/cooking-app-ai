@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   cooksStore,
@@ -20,6 +20,7 @@ import {
 import { useTheme } from '@/lib/theme';
 import { formatAmount, plural, scaleIngredients } from '@/lib/units';
 
+import { Press } from './Press';
 import { Scene } from './Scene';
 import { Progress } from './dots';
 import { Button, Stars, Stepper, Txt } from './ui';
@@ -89,9 +90,10 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
         const status = statuses[index];
         const { icon, hint } = PRODUCT[status];
         return (
-          <Pressable
+          <Press
             key={index}
             accessibilityRole="checkbox"
+            haptic="select"
             accessibilityState={{ checked: status === 'bought' }}
             accessibilityLabel={`${item.name}, ${formatAmount(item.amount, item.unit)}`}
             accessibilityHint={hint}
@@ -105,7 +107,7 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
               {item.name}
             </Txt>
             <Txt style={[t.bold, { fontVariant: ['tabular-nums'] }]}>{formatAmount(item.amount, item.unit)}</Txt>
-          </Pressable>
+          </Press>
         );
       })}
       <Button
@@ -135,9 +137,10 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
       {recipe.steps.map((step, index) => {
         const checked = done.includes(index);
         return (
-          <Pressable
+          <Press
             key={index}
             accessibilityRole="checkbox"
+            haptic="select"
             accessibilityState={{ checked }}
             accessibilityLabel={`Шаг ${index + 1}. ${step.text}`}
             onPress={() => toggleStep(recipe, index)}
@@ -163,7 +166,7 @@ export function RecipeView({ recipe, card }: { recipe: RecipeData | Recipe; card
                 </View>
               )}
             </View>
-          </Pressable>
+          </Press>
         );
       })}
 

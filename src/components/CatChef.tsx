@@ -8,7 +8,7 @@ import { useTheme } from '@/lib/theme';
 const FRAMES = 8;
 const FRAME_MS = 240;
 
-/** Номер кадра; стоит на первом, если в телефоне отключена анимация. */
+/** Номер кадра; стоит на первом, если анимации отключены. */
 function useFrame() {
   const [frame, setFrame] = useState(0);
   const moving = useMotion();
