@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ComponentProps, useEffect, useState } from 'react';
+import { Animated, Easing, type LayoutRectangle, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shoppingStore, timersStore } from '@/lib/kitchen';
+import { useMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 
 import { Press } from './Press';
@@ -14,6 +15,8 @@ import { type IconName, useKeyboardOpen } from './ui';
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const HEIGHT = 62;
+/** Сколько длится переход между вкладками. */
+export const TAB_MS = 320;
 
 const ICONS: Record<string, [active: IconName, idle: IconName]> = {
   index: ['chatbubble-ellipses', 'chatbubble-ellipses-outline'],
@@ -30,6 +33,24 @@ export function useBarSpace(): number {
   return t.look === 'ios' ? HEIGHT + Math.max(insets.bottom, 12) + 10 : 0;
 }
 
+/** Положение выделения: скользит к выбранной вкладке. */
+function useSlide(index: number) {
+  const moving = useMotion();
+  const [position] = useState(() => new Animated.Value(index));
+  useEffect(() => {
+    if (!moving) return position.setValue(index);
+    const animation = Animated.timing(position, {
+      toValue: index,
+      duration: TAB_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [index, moving, position]);
+  return position;
+}
+
 export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,6 +59,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
     shopping: shoppingStore.use().filter((i) => !i.checked).length,
     timers: timersStore.use().length,
   };
+  const position = useSlide(state.index);
+  // Место первой вкладки на панели и значка (или точки) внутри неё: вкладки одинаковые, остальное считается.
+  const [first, setFirst] = useState<LayoutRectangle | null>(null);
+  const [mark, setMark] = useState<LayoutRectangle | null>(null);
   const ios = t.look === 'ios';
   const android = t.look === 'android';
   if (ios && keyboard) return null;
@@ -59,12 +84,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         }}
-        style={[
-          styles.item,
-          ios && focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)' },
-        ]}
+        onLayout={index === 0 ? (event) => setFirst(event.nativeEvent.layout) : undefined}
+        style={styles.item}
       >
-        <View style={android && [styles.pill, focused && { backgroundColor: t.sunken }]}>
+        <View
+          style={android ? styles.pill : styles.glyph}
+          onLayout={android && index === 0 ? (event) => setMark(event.nativeEvent.layout) : undefined}
+        >
           <Ionicons name={focused ? active : idle} size={23} color={color} />
           {!!badge && (
             <View style={[styles.badge, android && { left: 34, top: -2 }, { backgroundColor: t.accent }]}>
@@ -81,16 +107,36 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
             {title}
           </Text>
         ) : (
-          <View style={[styles.dot, { backgroundColor: focused ? t.accent : 'transparent' }]} />
+          <View style={styles.dot} onLayout={index === 0 ? (event) => setMark(event.nativeEvent.layout) : undefined} />
         )}
       </Press>
     );
   });
 
+  const spot = ios ? { x: 0, y: 0, width: first?.width ?? 0, height: first?.height ?? 0 } : mark;
+  const highlight = first && spot && (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: first.x + spot.x,
+        top: first.y + spot.y,
+        width: spot.width,
+        height: spot.height,
+        borderRadius: spot.height / 2,
+        backgroundColor: ios ? (t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)') : android ? t.sunken : t.accent,
+        transform: [{ translateX: Animated.multiply(position, first.width) }],
+      }}
+    />
+  );
+
   if (ios) {
     return (
       <View pointerEvents="box-none" style={[styles.floating, { bottom: Math.max(insets.bottom, 12) }]}>
-        <Glass style={styles.capsule}>{items}</Glass>
+        <Glass style={styles.capsule}>
+          {highlight}
+          {items}
+        </Glass>
       </View>
     );
   }
@@ -102,6 +148,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
         { backgroundColor: t.bar, borderColor: t.border, paddingBottom: Math.max(insets.bottom, 6) },
       ]}
     >
+      {highlight}
       {items}
     </View>
   );
@@ -113,6 +160,7 @@ const styles = StyleSheet.create({
   docked: { flexDirection: 'row', paddingTop: 6, paddingHorizontal: 8, borderTopWidth: StyleSheet.hairlineWidth },
   item: { flex: 1, minHeight: 50, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 3 },
   pill: { width: 60, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  glyph: { height: 23 },
   label: { fontSize: 10.5, lineHeight: 13, fontWeight: '600' },
   dot: { width: 6, height: 6, borderRadius: 3 },
   badge: {
